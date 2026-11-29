@@ -23,3 +23,10 @@ agent's latest epoch, so replaying an anchored epoch or submitting a lower,
 previously unused one is rejected before the verifier is called and leaves
 state unchanged. Epoch sequences of different agents do not affect each other.
 These properties are covered by `test-contracts/verifier.evm.mjs`.
+
+## Verifier rotation
+
+After the owner calls `setVerifier` with a deployed contract, `anchorAttestation`
+uses only the new verifier. The old verifier is no longer consulted, and the
+change emits `VerifierUpdated(oldVerifier, newVerifier)`. Proofs already anchored
+stay recorded. `test-contracts/verifier.evm.mjs` covers this path.
