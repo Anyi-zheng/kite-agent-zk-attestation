@@ -68,6 +68,10 @@ function anchorAttestation(
 ) external returns (bytes32 attestationHash);
 ```
 
+`attestationHash` is `keccak256(abi.encodePacked(agentId, stateHash, computationEpoch, x402ReceiptHash))`.
+The TypeScript relay's `computeAttestationDigest` uses the same packed encoding, so an off-chain
+digest can be compared with the on-chain ID directly.
+
 ---
 
 ## 📄 License
