@@ -30,6 +30,45 @@ describe('executeWithJitterRetry', () => {
     expect(operation).toHaveBeenCalledTimes(1);
     expect(shouldRetry).toHaveBeenCalledWith(expect.any(Error), 1);
   });
+  it('honors a false result from an async shouldRetry predicate', async () => {
+    const operation = vi.fn().mockRejectedValue(new Error('invalid proof'));
+    await expect(executeWithJitterRetry(operation, {
+      baseDelayMs: 0, maxDelayMs: 0, shouldRetry: async () => false,
+    })).rejects.toThrow('invalid proof');
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
+
+  it('awaits an async shouldRetry predicate before retrying', async () => {
+    let attempts = 0;
+    const result = await executeWithJitterRetry(async () => {
+      if (++attempts < 3) throw new Error('temporary failure');
+      return 'ok';
+    }, {
+      maxRetries: 3, baseDelayMs: 0, maxDelayMs: 0,
+      shouldRetry: async (_err, attempt) => attempt < 3,
+    });
+    expect(result).toBe('ok');
+    expect(attempts).toBe(3);
+  });
+
+  it('only retries when shouldRetry returns literal true', async () => {
+    const operation = vi.fn().mockRejectedValue(new Error('original failure'));
+    await expect(executeWithJitterRetry(operation, {
+      baseDelayMs: 0, maxDelayMs: 0, shouldRetry: () => 1 as never,
+    })).rejects.toThrow('original failure');
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
+
+  it('rethrows the operation error when an async shouldRetry predicate rejects', async () => {
+    const failure = new Error('operation failed');
+    const operation = vi.fn().mockRejectedValue(failure);
+    await expect(executeWithJitterRetry(operation, {
+      baseDelayMs: 0, maxDelayMs: 0,
+      shouldRetry: async () => { throw new Error('predicate bug'); },
+    })).rejects.toBe(failure);
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [{ maxRetries: Number.NaN }, 'maxRetries'],
     [{ maxRetries: Number.POSITIVE_INFINITY }, 'maxRetries'],
