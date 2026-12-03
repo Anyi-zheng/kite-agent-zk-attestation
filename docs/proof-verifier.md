@@ -6,6 +6,11 @@ Supply a verifier that checks the selected proof system and binds the proof to
 all four public inputs. A verifier returning false, throwing, or returning any
 value other than true leaves the epoch cache unchanged.
 
+The proof schema also rejects a zero `agentId` or `stateHash`. The registry
+reserves both values as sentinels and reverts with `EmptyAgentId` or
+`EmptyStateHash`, so accepting them locally would report a proof as valid even
+though it can never be anchored on-chain.
+
 The injected `() => true` functions in tests are fixtures, not production
 verifiers. This proposal does not provide a Groth16 circuit or verification key.
 An application must select and audit those independently before using the API
