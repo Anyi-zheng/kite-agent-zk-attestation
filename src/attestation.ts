@@ -52,6 +52,8 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
 export class KiteZKAttestationRelay {
   private config: KiteNetworkConfig;
   private knownEpochs: Map<string, bigint> = new Map();
+  // 只保留进行中的验证；同一Agent共享身份，重置时移除身份以失效旧结果。
+  private pendingVerifications = new Map<string, { active: number }>();
 
   constructor(
     config: KiteNetworkConfig = KITE_TESTNET_CONFIG,
@@ -140,31 +142,48 @@ export class KiteZKAttestationRelay {
       return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
         agentId: proof.agentId, rejectionReason: 'No proof verifier configured' };
     }
+    const agentKey = proof.agentId.toLowerCase();
+    const generation = this.pendingVerifications.get(agentKey) ?? { active: 0 };
+    this.pendingVerifications.set(agentKey, generation);
+    generation.active++;
     try {
-      if (await this.verifyProof(proof, Object.freeze(this.generateVerifierPublicInputs(proof))) !== true) {
+      try {
+        if (await this.verifyProof(proof, Object.freeze(this.generateVerifierPublicInputs(proof))) !== true) {
+          return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
+            agentId: proof.agentId, rejectionReason: 'Proof verification failed' };
+        }
+      } catch {
         return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
-          agentId: proof.agentId, rejectionReason: 'Proof verification failed' };
+          agentId: proof.agentId, rejectionReason: 'Proof verifier unavailable' };
       }
-    } catch {
-      return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
-        agentId: proof.agentId, rejectionReason: 'Proof verifier unavailable' };
-    }
-    // Verification may complete out of order; do not regress a concurrently accepted epoch.
-    const currentEpoch = this.knownEpochs.get(proof.agentId.toLowerCase()) ?? 0n;
-    if (proof.computationEpoch <= currentEpoch) {
-      return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
-        agentId: proof.agentId, rejectionReason: 'Epoch rollback or replay detected after verification' };
-    }
+      // 清除或注销之后，旧验证即使成功也不能恢复被移除的epoch状态。
+      if (this.pendingVerifications.get(agentKey) !== generation) {
+        return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
+          agentId: proof.agentId, rejectionReason: 'Epoch cache reset during proof verification' };
+      }
+      // Verification may complete out of order; do not regress a concurrently accepted epoch.
+      const currentEpoch = this.knownEpochs.get(agentKey) ?? 0n;
+      if (proof.computationEpoch <= currentEpoch) {
+        return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
+          agentId: proof.agentId, rejectionReason: 'Epoch rollback or replay detected after verification' };
+      }
 
-    // Anchor monotonic sequence in cache
-    this.knownEpochs.set(proof.agentId.toLowerCase(), proof.computationEpoch);
+      // Anchor monotonic sequence in cache
+      this.knownEpochs.set(agentKey, proof.computationEpoch);
 
-    return {
-      valid: true,
-      attestationDigest: digest,
-      epoch: proof.computationEpoch,
-      agentId: proof.agentId,
-    };
+      return {
+        valid: true,
+        attestationDigest: digest,
+        epoch: proof.computationEpoch,
+        agentId: proof.agentId,
+      };
+    } finally {
+      generation.active--;
+      // 旧验证结束不能清理新一轮记录；验证全部结束后不保留身份或计数墓碑。
+      if (generation.active === 0 && this.pendingVerifications.get(agentKey) === generation) {
+        this.pendingVerifications.delete(agentKey);
+      }
+    }
   }
 
   /**
@@ -201,16 +220,20 @@ export class KiteZKAttestationRelay {
    * Removes an agent from the epoch cache so its operator can retire or re-register it.
    * Returns true when the agent was tracked. Callers must re-attest from a fresh epoch,
    * since forgetting an agent reopens its replay window.
+   * Pending verifications for this agent are invalidated even if no cached epoch exists.
    */
   public forgetAgent(agentId: Hex): boolean {
     if (!/^0x[0-9a-fA-F]{64}$/.test(agentId)) {
       throw new Error('agentId must be a 32-byte hex string');
     }
-    return this.knownEpochs.delete(agentId.toLowerCase());
+    const key = agentId.toLowerCase();
+    this.pendingVerifications.delete(key);
+    return this.knownEpochs.delete(key);
   }
 
-  /** Drops every tracked agent from the epoch cache. */
+  /** Drops every tracked agent and invalidates all pending local verification results. */
   public clearKnownEpochs(): void {
+    this.pendingVerifications.clear();
     this.knownEpochs.clear();
   }
 }
