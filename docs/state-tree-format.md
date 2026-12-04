@@ -16,8 +16,9 @@ not introduce a ZK circuit or verify on-chain attestations.
 
 ## Disclosing a single action
 
-Call `tree.getInclusionPath(index)` with a zero-based index into the ordered
-action digests. Send the digest and returned sibling steps to the reader.
+Use `tree.getLeaf(index)` to read one original action digest in O(1) time
+without copying the leaves array. Pass the same zero-based index to
+`tree.getInclusionPath(index)` and send the digest and sibling steps to the reader.
 Start with the tagged leaf hash described above. For each step, use its
 position to place the sibling on the indicated side of the running hash,
 then apply the tagged internal hash. Compare the final hash to the trusted
