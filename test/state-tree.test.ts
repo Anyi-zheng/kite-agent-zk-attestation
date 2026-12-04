@@ -4,6 +4,20 @@ import { type Hex } from 'viem';
 import { concatHex, keccak256 } from 'viem';
 
 describe('AgentStateTree', () => {
+  it('reads original action digests by disclosure index, including after append', () => {
+    const leaves = ['aa', 'bb', 'cc'].map(x => ('0x' + x.repeat(32)) as Hex);
+    const tree = new AgentStateTree(leaves.slice(0, 2));
+    expect(() => tree.getLeaf(2)).toThrow(RangeError);
+    tree.insertActionLeaf(leaves[2]);
+    leaves.forEach((leaf, index) => {
+      expect(tree.getLeaf(index)).toBe(leaf);
+      expect(verifyInclusionPath(tree.getLeaf(index), tree.getInclusionPath(index), tree.getRoot())).toBe(true);
+    });
+    for (const index of [-1, 0.5, NaN, Infinity, 3]) {
+      expect(() => tree.getLeaf(index)).toThrow(RangeError);
+    }
+  });
+
   it('returns zero root for empty tree', () => {
     const tree = new AgentStateTree();
     expect(tree.getRoot()).toBe('0x0000000000000000000000000000000000000000000000000000000000000000');

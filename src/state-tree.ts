@@ -65,6 +65,12 @@ export class AgentStateTree {
     return this.leaves.length;
   }
 
+  /** Original action digest at an insertion index. */
+  public getLeaf(index: number): Hex {
+    this.assertLeafIndex(index);
+    return this.leaves[index];
+  }
+
   /**
    * Returns a snapshot copy of the currently committed action leaves in insertion order.
    * Callers can mutate the returned array without affecting the tree.
@@ -83,9 +89,7 @@ export class AgentStateTree {
 
   /** Sibling hashes ordered from the leaf toward the root. */
   public getInclusionPath(index: number): MerkleStep[] {
-    if (!Number.isSafeInteger(index) || index < 0 || index >= this.leaves.length) {
-      throw new RangeError('Leaf index outside the state tree');
-    }
+    this.assertLeafIndex(index);
     const steps: MerkleStep[] = [];
     for (const level of this.getLevels()) {
       const isRight = index % 2 === 1;
@@ -96,6 +100,12 @@ export class AgentStateTree {
       index = Math.floor(index / 2);
     }
     return steps;
+  }
+
+  private assertLeafIndex(index: number): void {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= this.leaves.length) {
+      throw new RangeError('Leaf index outside the state tree');
+    }
   }
 
   private getLevels(): Hex[][] {
