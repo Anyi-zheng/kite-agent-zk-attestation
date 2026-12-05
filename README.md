@@ -90,10 +90,11 @@ To save a preview as JSON, build the package and run the local example:
 
 ~~~sh
 npm run build
-node examples/preview-pruning.cjs > preview.json
+node examples/preview-pruning.cjs preview.json
 ~~~
 
-The example creates two in-memory entries and previews a cutoff between them.
+The example writes UTF-8 JSON directly to the supplied path. Omit the path to
+print the same JSON to stdout. It creates two in-memory entries and previews a cutoff between them.
 The report lists one candidate with epoch `"9007199254740993"`. Epochs are
 exported as decimal strings so they retain precision beyond JavaScript's safe
 integer range. Read one back with `BigInt(report.prunedEpochs[0].epoch)`.

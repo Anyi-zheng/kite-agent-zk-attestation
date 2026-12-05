@@ -1,3 +1,4 @@
+const { writeFileSync } = require('node:fs');
 const { AttestationPrunerDaemon } = require('../dist/index.js');
 
 const archive = new AttestationPrunerDaemon();
@@ -15,4 +16,6 @@ for (const epoch of [cutoff - 1n, cutoff]) {
 const preview = archive.previewPrune({ targetAgentIds: [agentId], retentionEpochThreshold: cutoff });
 // JSON has no bigint type. Export epochs as decimal strings for lossless round trips.
 const json = JSON.stringify(preview, (_, value) => typeof value === 'bigint' ? value.toString() : value, 2);
-console.log(json);
+const [outputPath] = process.argv.slice(2);
+if (outputPath === undefined) console.log(json);
+else writeFileSync(outputPath, json + '\n', 'utf8');
