@@ -29,9 +29,9 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.14.9",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "ganache": "^7.9.2",
     "solc": "^0.8.24",
     "typescript": "^5.5.2",
