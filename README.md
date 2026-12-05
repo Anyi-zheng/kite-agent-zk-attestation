@@ -48,9 +48,18 @@ npm install
 ### Build & Test
 
 ```bash
+npm run lint
+npm run typecheck
 npm run test
 npm run build
 ```
+
+The lint command uses the project's local ESLint and the recommended JavaScript
+and TypeScript rules for `src/**/*.ts`, with warnings treated as failures.
+Intentionally unused compatibility parameters must start with `_`; other
+unused arguments and variables remain errors. The test suite checks valid
+TypeScript, unused variables/arguments, explicit `any`, and that compatibility
+convention against the actual configuration.
 
 ---
 
