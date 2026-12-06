@@ -15,3 +15,8 @@ collection remain local results; no transaction is submitted or confirmed.
 This is an intentional behavior change for callers that previously relied on
 mock validation. The missing-verifier result is fail-closed, rather than a
 fallback to the former mock. Concurrent completions cannot move epochs back.
+
+`agentId` is a `bytes32`, so its hex casing carries no meaning. The attestation
+digest and the epoch cache key are case-insensitive: replaying the same proof
+with only the agent ID case changed is rejected as an epoch replay, and
+`lastAcceptedEpoch` and `forgetAgent` accept either case.
