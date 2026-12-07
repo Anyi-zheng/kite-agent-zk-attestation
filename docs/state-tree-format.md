@@ -16,10 +16,6 @@ not introduce a ZK circuit or verify on-chain attestations.
 
 ## Disclosing a single action
 
-To rebuild an independent tree from an ordered snapshot, pass the snapshot
-directly to the constructor: `const restored = new AgentStateTree(tree.getLeaves());`
-Appending to either tree only changes that tree.
-
 Call `tree.getInclusionPath(index)` with a zero-based index into the ordered
 action digests. Send the digest and returned sibling steps to the reader.
 Start with the tagged leaf hash described above. For each step, use its
@@ -42,6 +38,12 @@ Obtain the root independently from the attestation being checked. The
 function checks membership of the action digest and returns false on a
 mismatch or malformed step. It does not establish an action index, tree
 size, or correctness of the attestation's ZK proof.
+
+## Restoring a snapshot
+
+To rebuild an independent tree from an ordered snapshot, pass the snapshot
+directly to the constructor: `const restored = new AgentStateTree(tree.getLeaves());`
+Appending to either tree only changes that tree.
 
 ## Measuring repeated reads and appends
 
