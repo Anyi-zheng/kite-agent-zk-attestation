@@ -39,6 +39,12 @@ function checks membership of the action digest and returns false on a
 mismatch or malformed step. It does not establish an action index, tree
 size, or correctness of the attestation's ZK proof.
 
+## Restoring a snapshot
+
+To rebuild an independent tree from an ordered snapshot, pass the snapshot
+directly to the constructor: `const restored = new AgentStateTree(tree.getLeaves());`
+Appending to either tree only changes that tree.
+
 ## Measuring repeated reads and appends
 
 Run `npm run bench:state-tree` to compare a tree with warmed Merkle levels
