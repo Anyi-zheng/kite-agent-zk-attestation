@@ -55,6 +55,15 @@ export class BatchAttestationPipeline {
 
     // 批次开始后策略固定，异步验证期间调用方修改请求不能改变本次处理规则。
     const { strictEpochOrdering, stopOnFirstRejection } = request;
+    // A non-boolean string such as "false" is truthy and would silently enable a policy.
+    for (const [field, value] of [
+      ["strictEpochOrdering", strictEpochOrdering],
+      ["stopOnFirstRejection", stopOnFirstRejection],
+    ] as const) {
+      if (value !== undefined && typeof value !== "boolean") {
+        throw new TypeError(`${field} must be a boolean when provided`);
+      }
+    }
     const summary: BatchAnchorSummary = {
       totalProcessed: 0,
       acceptedCount: 0,
