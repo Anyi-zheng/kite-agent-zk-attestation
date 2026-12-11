@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodeAbiParameters, keccak256, stringToHex } from 'viem';
+import { computeBatchCommitment, computeProofItemDigest } from '../src/index.js';
 import { SnarkRecursionOptimizer } from '../src/optimizer.js';
 import type { AgentExecutionProof } from '../src/types.js';
 const proof = (tail = '01'): AgentExecutionProof => ({ agentId: '0x' + '11'.repeat(32) as `0x${string}`, stateHash: '0x' + '22'.repeat(32) as `0x${string}`, computationEpoch: 1n, x402ReceiptHash: '0x' + '33'.repeat(32) as `0x${string}`, zkProof: '0x' + 'aa'.repeat(32) + tail as `0x${string}` });
@@ -20,11 +21,24 @@ describe('ordered proof batch commitments', () => {
   it('matches an independently encoded versioned commitment vector', () => {
     const p = proof();
     const digest = keccak256(encodeAbiParameters([{type:'bytes32'}, {type:'bytes32'}, {type:'bytes32'}, {type:'uint256'}, {type:'bytes32'}, {type:'bytes'}], [keccak256(stringToHex('kite-proof-item-v1')), p.agentId, p.stateHash, p.computationEpoch, p.x402ReceiptHash, p.zkProof]));
+    expect(computeProofItemDigest(p)).toBe(digest);
     const expected = keccak256(encodeAbiParameters([{type:'bytes32'}, {type:'uint256'}, {type:'bytes32[]'}], [keccak256(stringToHex('kite-proof-batch-v1')), 1n, [digest]]));
+    expect(computeBatchCommitment([digest])).toBe(expected);
     expect(optimizer.commitProofs([p])).toEqual({commitment: expected, proofDigests: [digest]});
     expect(optimizer.foldProofs([p])).toMatchObject({nodeId: expected, aggregatedProof: expected, depth: 0});
   });
+  it('replays ordered digest lists and rejects incomplete lists', () => {
+    const proofs = [proof('02'), proof('01'), proof('01')];
+    const {proofDigests, commitment} = optimizer.commitProofs(proofs);
+    expect(computeBatchCommitment(proofDigests)).toBe(commitment);
+    expect(computeBatchCommitment(proofDigests.slice().reverse())).not.toBe(commitment);
+    expect(() => computeBatchCommitment([])).toThrow();
+    expect(() => computeBatchCommitment(['0x12'])).toThrow();
+    expect(() => computeBatchCommitment(new Array(2))).toThrow();
+  });
+
   it('rejects empty batches, partial proof bytes and out-of-range epochs', () => {
+    expect(() => computeProofItemDigest({ ...proof(), zkProof: '0x1' })).toThrow();
     expect(() => optimizer.commitProofs([])).toThrow();
     for (const p of [{...proof(), zkProof: '0x1' as const}, {...proof(), computationEpoch: 2n ** 256n}]) expect(() => optimizer.commitProofs([p])).toThrow();
   });

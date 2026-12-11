@@ -32,6 +32,31 @@ function checkedProof(raw: AgentExecutionProof): AgentExecutionProof {
   return proof;
 }
 
+/** Compute the v1 item digest used in an ordered proof batch. */
+export function computeProofItemDigest(raw: AgentExecutionProof): Hex {
+  const proof = checkedProof(raw);
+  return keccak256(encodeAbiParameters(
+    [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'bytes32' }, { type: 'bytes' }],
+    [itemDomain, proof.agentId, proof.stateHash, proof.computationEpoch, proof.x402ReceiptHash, proof.zkProof]
+  ));
+}
+
+/** Rebuild a v1 batch commitment from its ordered item digests. */
+export function computeBatchCommitment(proofDigests: readonly Hex[]): Hex {
+  if (!Array.isArray(proofDigests) || proofDigests.length === 0) {
+    throw new TypeError('Expected a non-empty array of proof digests');
+  }
+  for (const digest of proofDigests) {
+    if (typeof digest !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(digest)) {
+      throw new TypeError('Expected a 32-byte proof digest');
+    }
+  }
+  return keccak256(encodeAbiParameters(
+    [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'bytes32[]' }],
+    [batchDomain, BigInt(proofDigests.length), proofDigests]
+  ));
+}
+
 function assertProofArray(proofs: unknown): asserts proofs is AgentExecutionProof[] {
   if (!Array.isArray(proofs)) {
     throw new TypeError('proofs must be an array of AgentExecutionProof');
@@ -57,17 +82,8 @@ export class SnarkRecursionOptimizer {
   public commitProofs(proofs: AgentExecutionProof[]): ProofBatchCommitment {
     assertProofArray(proofs);
     if (proofs.length === 0) throw new Error('Cannot fold an empty proof set');
-    const proofDigests = proofs.map(raw => {
-      const proof = checkedProof(raw);
-      return keccak256(encodeAbiParameters(
-        [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'bytes32' }, { type: 'bytes' }],
-        [itemDomain, proof.agentId, proof.stateHash, proof.computationEpoch, proof.x402ReceiptHash, proof.zkProof]
-      ));
-    });
-    const commitment = keccak256(encodeAbiParameters(
-      [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'bytes32[]' }],
-      [batchDomain, BigInt(proofDigests.length), proofDigests]
-    ));
+    const proofDigests = proofs.map(computeProofItemDigest);
+    const commitment = computeBatchCommitment(proofDigests);
     return { commitment, proofDigests };
   }
 

@@ -7,3 +7,13 @@ Each item digest is keccak256(abi.encode(itemDomain, agentId, stateHash, computa
 Every previous node ID and aggregate changes. Recompute identifiers from complete original proofs, version persisted metadata, and never mix these digests with the former truncated/XOR format. A digest alone cannot reconstruct a proof.
 
 Prefer commitProofs(). foldProofs() preserves the legacy object fields, but aggregatedProof and nodeId both hold this commitment and depth is zero. evaluateCompression() reports the original byte count as unchanged, ratio one and recursion depth zero. Real recursive proving requires a circuit, proving/verifying keys and an independently verified prover/verifier integration.
+
+Use `computeProofItemDigest(proof)` from the package entrypoint to compare
+a single proof with an entry in `proofDigests` without building a new batch.
+The helper validates the input and returns the v1 item digest. Checking batch
+membership still requires an independently trusted batch commitment and the
+ordered digest list.
+
+Call `computeBatchCommitment(proofDigests)` to hash a stored list and
+compare the result with the trusted commitment. Preserve the original order
+and duplicates. The function requires at least one 32-byte digest.
