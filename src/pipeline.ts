@@ -104,11 +104,13 @@ export class BatchAttestationPipeline {
       if (res.valid) {
         summary.acceptedCount++;
         summary.anchoredDigests.push(res.attestationDigest);
-        const key = proof.agentId.toLowerCase();
-        batchSeenEpochs.set(key, proof.computationEpoch);
+        // Use the verified result metadata so caller getters cannot desync batch
+        // accounting from the proof the relay actually accepted.
+        const key = res.agentId.toLowerCase();
+        batchSeenEpochs.set(key, res.epoch);
         const previous = acceptedEpochs.get(key);
-        if (previous === undefined || proof.computationEpoch > previous) {
-          acceptedEpochs.set(key, proof.computationEpoch);
+        if (previous === undefined || res.epoch > previous) {
+          acceptedEpochs.set(key, res.epoch);
         }
       } else {
         summary.rejectedCount++;
