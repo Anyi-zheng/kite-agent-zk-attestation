@@ -168,14 +168,22 @@ export class KiteZKAttestationRelay {
   }
 
   /**
-   * Generates public inputs vector formatted for EVM Snark verifier contract
+   * Generates public inputs vector formatted for EVM Snark verifier contract.
+   * Validates the proof shape first so malformed inputs fail with a clear message
+   * instead of propagating low-level hex conversion errors.
    */
   public generateVerifierPublicInputs(proof: AgentExecutionProof): readonly [Hex, Hex, Hex, Hex] {
+    const parseResult = AgentExecutionProofSchema.safeParse(proof);
+    if (!parseResult.success) {
+      const issues = parseResult.error.issues.map((i) => i.message).join(', ');
+      throw new Error(`Invalid attestation proof: ${issues}`);
+    }
+    const validated = parseResult.data;
     return [
-      proof.agentId,
-      proof.stateHash,
-      pad(toHex(proof.computationEpoch), { size: 32 }),
-      proof.x402ReceiptHash,
+      validated.agentId,
+      validated.stateHash,
+      pad(toHex(validated.computationEpoch), { size: 32 }),
+      validated.x402ReceiptHash,
     ];
   }
 
