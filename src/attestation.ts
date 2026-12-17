@@ -22,6 +22,13 @@ export type AttestationProofVerifier = (
   publicInputs: readonly [Hex, Hex, Hex, Hex]
 ) => boolean | Promise<boolean>;
 
+function formatSchemaIssues(issues: ReadonlyArray<{ path: ReadonlyArray<string | number>; message: string }>): string {
+  return issues.map(({ path, message }) => {
+    const field = path.join('.') || 'proof';
+    return message.startsWith(`${field} `) ? message : `${field}: ${message}`;
+  }).join(', ');
+}
+
 function validateNetworkConfig(config: KiteNetworkConfig): void {
   if (typeof config.name !== 'string' || !config.name.trim()) {
     throw new Error('Network name must not be empty');
@@ -76,8 +83,7 @@ export class KiteZKAttestationRelay {
   public computeAttestationDigest(proof: AgentExecutionProof): Hex {
     const parseResult = AgentExecutionProofSchema.safeParse(proof);
     if (!parseResult.success) {
-      const issues = parseResult.error.issues.map((i) => i.message).join(', ');
-      throw new Error(`Invalid attestation proof: ${issues}`);
+      throw new Error(`Invalid attestation proof: ${formatSchemaIssues(parseResult.error.issues)}`);
     }
     const validated = parseResult.data;
     return keccak256(
@@ -104,10 +110,7 @@ export class KiteZKAttestationRelay {
         epoch: 0n,
         agentId: zeroHash,
         // Zod type errors such as "Required" do not say which field failed, so prefix the path.
-        rejectionReason: `Schema validation failed: ${parseResult.error.issues.map(({ path, message }) => {
-          const field = path.join('.') || 'proof';
-          return message.startsWith(`${field} `) ? message : `${field}: ${message}`;
-        }).join(', ')}`,
+        rejectionReason: `Schema validation failed: ${formatSchemaIssues(parseResult.error.issues)}`,
       };
     }
 
