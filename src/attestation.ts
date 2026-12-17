@@ -49,6 +49,12 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
   }
 }
 
+function assertAgentId(agentId: unknown): asserts agentId is Hex {
+  if (typeof agentId !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(agentId)) {
+    throw new Error('agentId must be a 32-byte hex string');
+  }
+}
+
 export class KiteZKAttestationRelay {
   private config: KiteNetworkConfig;
   private knownEpochs: Map<string, bigint> = new Map();
@@ -190,9 +196,7 @@ export class KiteZKAttestationRelay {
 
   /** Highest accepted epoch registered for an agent, or null when untracked. */
   public lastAcceptedEpoch(agentId: Hex): bigint | null {
-    if (!/^0x[0-9a-fA-F]{64}$/.test(agentId)) {
-      throw new Error('agentId must be a 32-byte hex string');
-    }
+    assertAgentId(agentId);
     const epoch = this.knownEpochs.get(agentId.toLowerCase());
     return epoch === undefined ? null : epoch;
   }
@@ -203,9 +207,7 @@ export class KiteZKAttestationRelay {
    * since forgetting an agent reopens its replay window.
    */
   public forgetAgent(agentId: Hex): boolean {
-    if (!/^0x[0-9a-fA-F]{64}$/.test(agentId)) {
-      throw new Error('agentId must be a 32-byte hex string');
-    }
+    assertAgentId(agentId);
     return this.knownEpochs.delete(agentId.toLowerCase());
   }
 
