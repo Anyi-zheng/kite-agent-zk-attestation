@@ -85,6 +85,9 @@ the candidate agent IDs, epochs and retained count before calling
 `daemon.prune(filter)`. Both use the same retention rules. The preview
 leaves the archive intact. A later prune evaluates the current records and
 time again, so entries added or aged past the cutoff can change the result.
+The preview report is only a snapshot: it does not update as records arrive
+or time passes, and retaining an entry in a preview does not protect it from
+a later prune.
 
 To save a preview as JSON, build the package and run the local example:
 
