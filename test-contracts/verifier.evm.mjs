@@ -102,6 +102,23 @@ test('verifier configuration and proof rejection on a private, in-process EVM', 
       assert.equal(await registry.read.agentLatestEpoch([otherAgent[0]]), 1n);
       assert.equal(await registry.read.agentLatestEpoch([args[0]]), 3n);
     });
+    await t.test('the owner can rotate the verifier and anchoring follows the new one', async () => {
+      const rotated = await deploy(artifact('MockGroth16Verifier.sol', 'MockGroth16Verifier'));
+      await publicClient.waitForTransactionReceipt({ hash: await rotated.write.setShouldPass([false], { account: owner }) });
+      const receipt = await publicClient.waitForTransactionReceipt({ hash: await registry.write.setVerifier([rotated.address], { account: owner }) });
+      assert.equal(receipt.status, 'success');
+      assert.equal((await registry.read.verifier()).toLowerCase(), rotated.address.toLowerCase());
+      const updates = await publicClient.getContractEvents({ address: registry.address, abi: registryArtifact.abi, eventName: 'VerifierUpdated', fromBlock: 0n });
+      assert.equal(updates.length, 2);
+      assert.equal(updates[1].args.oldVerifier.toLowerCase(), mock.address.toLowerCase());
+      assert.equal(updates[1].args.newVerifier.toLowerCase(), rotated.address.toLowerCase());
+      const fresh = ['0x' + 'cc'.repeat(32), args[1], 1n, args[3], args[4]];
+      await assert.rejects(registry.simulate.anchorAttestation(fresh, { account: owner }));
+      assert.equal(await registry.read.agentLatestEpoch([fresh[0]]), 0n);
+      await publicClient.waitForTransactionReceipt({ hash: await rotated.write.setShouldPass([true], { account: owner }) });
+      await publicClient.waitForTransactionReceipt({ hash: await registry.write.anchorAttestation(fresh, { account: owner, gas: 500_000n }) });
+      assert.equal(await registry.read.agentLatestEpoch([fresh[0]]), 1n);
+    });
   } finally {
     await provider.disconnect();
   }
