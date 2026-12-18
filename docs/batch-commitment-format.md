@@ -2,7 +2,7 @@
 
 This module produces an ordered commitment to proof bytes and public inputs. It does not verify those proofs, produce a recursive SNARK, or reduce the proof bytes needed for verification.
 
-Each item digest is keccak256(abi.encode(itemDomain, agentId, stateHash, computationEpoch, x402ReceiptHash, zkProof)), with types bytes32, bytes32, bytes32, uint256, bytes32, bytes. itemDomain is keccak256 of UTF-8 kite-proof-item-v1. The batch commitment is keccak256(abi.encode(batchDomain, itemCount, itemDigests)), with types bytes32, uint256, bytes32[]. batchDomain is keccak256 of UTF-8 kite-proof-batch-v1. Order and duplicate occurrences are retained; timestamps are local metadata, not part of the public inputs.
+Each item digest is keccak256(abi.encode(itemDomain, agentId, stateHash, computationEpoch, x402ReceiptHash, zkProof)), with types bytes32, bytes32, bytes32, uint256, bytes32, bytes. itemDomain is keccak256 of UTF-8 kite-proof-item-v1. The batch commitment is keccak256(abi.encode(batchDomain, itemCount, itemDigests)), with types bytes32, uint256, bytes32[]. batchDomain is keccak256 of UTF-8 kite-proof-batch-v1. Order and duplicate occurrences are retained; timestamps are local metadata, not part of the public inputs. Changing or removing a proof's optional timestamp therefore leaves both the item digests and the batch commitment unchanged, and evaluateCompression counts only zkProof bytes.
 
 Every previous node ID and aggregate changes. Recompute identifiers from complete original proofs, version persisted metadata, and never mix these digests with the former truncated/XOR format. A digest alone cannot reconstruct a proof.
 
