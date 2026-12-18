@@ -66,11 +66,22 @@ export class AttestationPrunerDaemon {
   }
 
   public recordAttestation(entry: EpochArchiveEntry): void {
-    assertEntry(entry);
-    if (!Number.isFinite(entry.anchoredTimestamp) || entry.anchoredTimestamp <= 0) {
+    if (typeof entry !== 'object' || entry === null) {
+      throw new TypeError('entry must be an object');
+    }
+    // Read each field once so validation and storage cannot observe different values
+    // from accessor properties or caller mutations.
+    const snapshot: EpochArchiveEntry = {
+      agentId: entry.agentId,
+      epoch: entry.epoch,
+      anchoredTimestamp: entry.anchoredTimestamp,
+      attestationDigest: entry.attestationDigest,
+    };
+    assertEntry(snapshot);
+    if (!Number.isFinite(snapshot.anchoredTimestamp) || snapshot.anchoredTimestamp <= 0) {
       throw new RangeError('anchoredTimestamp must be a positive finite number');
     }
-    this.archive.push({ ...entry });
+    this.archive.push(snapshot);
 
     // Enforce high-watermark capacity if set
     if (this.maxRetainedCapacity !== undefined && this.archive.length > this.maxRetainedCapacity) {
