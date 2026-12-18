@@ -10,8 +10,8 @@ export interface BatchAnchorRequest {
    */
   strictEpochOrdering?: boolean;
   /**
-   * When true, halts execution on the first rejected attestation proof.
-   * Default is false (best-effort partial settlement).
+   * When true, halts execution on the first rejected attestation proof or
+   * strict epoch-ordering violation. Default is false (best-effort partial settlement).
    */
   stopOnFirstRejection?: boolean;
 }
