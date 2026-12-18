@@ -29,7 +29,7 @@ Autonomous AI Agents operating in decentralized swarms require verifiable execut
 
 The attestation flow comprises three decoupled layers:
 1. **Autonomous Agent Layer**: Runs complex off-chain multi-turn reasoning, accumulates state digests, and executes micropayments via EIP-712 TransferWithAuthorization (x402).
-2. **Attestation Relay Layer**: Normalizes zero-knowledge witness proofs, asserts monotonic epoch increments, formats 4-slot public inputs, and communicates with Kite Chain RPC.
+2. **Attestation Relay Layer**: Normalizes zero-knowledge witness proofs, asserts monotonic epoch increments, and formats 4-slot public inputs. Verification is local and does not submit a transaction; anchoring on Kite Chain is a separate caller step (see [proof-verifier.md](docs/proof-verifier.md)).
 3. **Kite Chain Protocol Layer (EIP-155: 2368/2366)**: Executes EVM pairing curve checks via `IKiteVerifier` and emits `AttestationAnchored` events for real-time telemetry indexing.
 
 
