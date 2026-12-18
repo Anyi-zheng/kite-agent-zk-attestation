@@ -48,8 +48,10 @@ export class BatchAttestationPipeline {
 
   public async processBatch(request: BatchAnchorRequest): Promise<BatchAnchorSummary> {
     // Reject non-array input up front: iterating a string or Set would otherwise be
-    // reported as a batch of bogus per-character/per-item rejections.
-    if (!Array.isArray(request?.proofs)) {
+    // reported as a batch of bogus per-character/per-item rejections. Read the
+    // property once so a getter cannot return a different array than the validated one.
+    const proofs = request?.proofs;
+    if (!Array.isArray(proofs)) {
       throw new TypeError("request.proofs must be an array of attestation proofs");
     }
 
@@ -72,7 +74,7 @@ export class BatchAttestationPipeline {
 
     // Iterate over a copy taken before the first await, so a caller that drains or refills
     // its queue while proofs are being verified cannot change which proofs this batch covers.
-    for (const proof of [...request.proofs]) {
+    for (const proof of [...proofs]) {
       summary.totalProcessed++;
 
       // Strict in-batch monotonicity check
