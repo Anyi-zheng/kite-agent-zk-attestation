@@ -97,3 +97,18 @@ The example creates two in-memory entries and previews a cutoff between them.
 The report lists one candidate with epoch `"9007199254740993"`. Epochs are
 exported as decimal strings so they retain precision beyond JavaScript's safe
 integer range. Read one back with `BigInt(report.prunedEpochs[0].epoch)`.
+
+## Epoch cache resets
+
+`forgetAgent(agentId)` clears that agent's accepted epoch and invalidates its
+pending local verifications. Its boolean still reports whether an accepted
+cache entry was removed, so it may return `false` while invalidating a pending
+first proof. Other agents continue normally. `clearKnownEpochs()` applies the
+same invalidation to every agent.
+
+A successful verifier response that finishes after its cache reset is rejected
+with `Epoch cache reset during proof verification` and cannot restore old
+state or interfere with replacement work. Fresh proofs may establish a new
+epoch sequence after a reset. These methods only affect local acceptance;
+they do not cancel verifier calls or revert any external/on-chain activity.
+Normal replay/monotonicity checks and verifier failures remain unchanged.
