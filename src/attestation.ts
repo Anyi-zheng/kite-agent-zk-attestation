@@ -37,6 +37,10 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
     throw new Error('Network contract address must not be the zero address');
   }
   for (const [field, value] of [['RPC', config.rpcUrl], ['Facilitator', config.facilitatorUrl]] as const) {
+    // URL 会隐式调用对象的 toString；端点必须是不可变字符串，不能在快照中保留外部可变引用。
+    if (typeof value !== 'string') {
+      throw new TypeError(`${field} URL must be a string`);
+    }
     let url: URL;
     try {
       url = new URL(value);
