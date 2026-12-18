@@ -6,6 +6,7 @@ export interface BatchAnchorRequest {
   proofs: AgentExecutionProof[];
   /**
    * When true, verifies that sequential proofs for the same agentId have strictly increasing epochs.
+   * Each agentId has its own sequence; epochs of different agents are independent.
    * If an out-of-order or duplicate epoch occurs within the batch, it is rejected immediately.
    */
   strictEpochOrdering?: boolean;
