@@ -1,6 +1,10 @@
 import { type Hex, isHex } from 'viem';
 
 export interface PruningFilter {
+  /**
+   * Maximum age in milliseconds before an entry is pruned. When omitted or
+   * undefined, the daemon's defaultMaxAgeMs is used.
+   */
   maxAgeMs?: number;
   retentionEpochThreshold?: bigint;
   /**
@@ -55,6 +59,10 @@ export class AttestationPrunerDaemon {
   private defaultMaxAgeMs: number;
   private maxRetainedCapacity?: number;
 
+  /**
+   * @param defaultMaxAgeMs Age threshold used when a filter omits maxAgeMs (default 86_400_000).
+   * @param maxRetainedCapacity Optional upper bound on retained entries; oldest timestamps are evicted on ingestion.
+   */
   constructor(defaultMaxAgeMs: number = 86_400_000, maxRetainedCapacity?: number) {
     assertMaxAgeMs(defaultMaxAgeMs, 'defaultMaxAgeMs');
     this.defaultMaxAgeMs = defaultMaxAgeMs;
