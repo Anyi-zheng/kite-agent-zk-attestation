@@ -66,11 +66,21 @@ export class AttestationPrunerDaemon {
   }
 
   public recordAttestation(entry: EpochArchiveEntry): void {
-    assertEntry(entry);
-    if (!Number.isFinite(entry.anchoredTimestamp) || entry.anchoredTimestamp <= 0) {
+    if (typeof entry !== 'object' || entry === null) {
+      throw new TypeError('entry must be an object');
+    }
+    // 接口字段可能来自 getter；校验和归档必须使用同一次读取，不能在复制时丢失或改变。
+    const snapshot: EpochArchiveEntry = {
+      agentId: entry.agentId,
+      epoch: entry.epoch,
+      anchoredTimestamp: entry.anchoredTimestamp,
+      attestationDigest: entry.attestationDigest,
+    };
+    assertEntry(snapshot);
+    if (!Number.isFinite(snapshot.anchoredTimestamp) || snapshot.anchoredTimestamp <= 0) {
       throw new RangeError('anchoredTimestamp must be a positive finite number');
     }
-    this.archive.push({ ...entry });
+    this.archive.push(snapshot);
 
     // Enforce high-watermark capacity if set
     if (this.maxRetainedCapacity !== undefined && this.archive.length > this.maxRetainedCapacity) {
