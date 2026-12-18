@@ -6,6 +6,13 @@ Supply a verifier that checks the selected proof system and binds the proof to
 all four public inputs. A verifier returning false, throwing, or returning any
 value other than true leaves the epoch cache unchanged.
 
+Before validation, `verifyAttestationProof` and `computeAttestationDigest` parse
+the payload through `AgentExecutionProofSchema`. The schema copies the known
+proof fields into a fresh object and drops any unrecognized properties, so
+extra caller fields cannot change the digest or reach the verifier callback.
+The verifier receives that frozen parsed proof and the frozen four-slot public
+inputs derived from it.
+
 The injected `() => true` functions in tests are fixtures, not production
 verifiers. This proposal does not provide a Groth16 circuit or verification key.
 An application must select and audit those independently before using the API
