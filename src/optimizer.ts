@@ -36,6 +36,13 @@ function assertProofArray(proofs: unknown): asserts proofs is AgentExecutionProo
   if (!Array.isArray(proofs)) {
     throw new TypeError('proofs must be an array of AgentExecutionProof');
   }
+  // reduce() skips holes and map() preserves them, so a sparse array would either
+  // under-count byte metrics or fail later inside ABI encoding. Reject it up front.
+  for (let i = 0; i < proofs.length; i++) {
+    if (!Object.hasOwn(proofs, i)) {
+      throw new TypeError('proofs must not contain empty slots');
+    }
+  }
 }
 
 /**
