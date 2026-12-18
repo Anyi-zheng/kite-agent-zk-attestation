@@ -10,7 +10,7 @@
     "test": "vitest run",
     "lint": "eslint src/ --ext .ts",
     "typecheck": "tsc --noEmit",
-    "test:contracts": "node --test test-contracts/*.evm.mjs"
+    "test:contracts": "node scripts/run-contract-tests.mjs"
   },
   "keywords": [
     "kiteai",
