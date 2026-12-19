@@ -3,7 +3,7 @@ import { AgentExecutionProof } from "./types.js";
 import { type Hex } from "viem";
 
 export interface BatchAnchorRequest {
-  proofs: AgentExecutionProof[];
+  proofs: readonly AgentExecutionProof[];
   /**
    * When true, verifies that sequential proofs for the same agentId have strictly increasing epochs.
    * If an out-of-order or duplicate epoch occurs within the batch, it is rejected immediately.

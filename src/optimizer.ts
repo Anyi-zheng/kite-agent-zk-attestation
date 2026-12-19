@@ -32,7 +32,7 @@ function checkedProof(raw: AgentExecutionProof): AgentExecutionProof {
   return proof;
 }
 
-function assertProofArray(proofs: unknown): asserts proofs is AgentExecutionProof[] {
+function assertProofArray(proofs: unknown): asserts proofs is readonly AgentExecutionProof[] {
   if (!Array.isArray(proofs)) {
     throw new TypeError('proofs must be an array of AgentExecutionProof');
   }
@@ -47,14 +47,14 @@ export class SnarkRecursionOptimizer {
   constructor(_recursionThreshold = 4) {}
 
   /** No compression is performed; byte counts therefore remain equal. */
-  public evaluateCompression(proofs: AgentExecutionProof[]): ProofCompressionMetrics {
+  public evaluateCompression(proofs: readonly AgentExecutionProof[]): ProofCompressionMetrics {
     assertProofArray(proofs);
     const originalByteLength = proofs.reduce((total, proof) => total + (checkedProof(proof).zkProof.length - 2) / 2, 0);
     return { originalByteLength, compressedByteLength: originalByteLength, compressionRatio: 1, foldedRecursionDepth: 0 };
   }
 
   /** Commits complete proof bytes and public inputs, preserving batch order and duplicates. */
-  public commitProofs(proofs: AgentExecutionProof[]): ProofBatchCommitment {
+  public commitProofs(proofs: readonly AgentExecutionProof[]): ProofBatchCommitment {
     assertProofArray(proofs);
     if (proofs.length === 0) throw new Error('Cannot fold an empty proof set');
     const proofDigests = proofs.map(raw => {
@@ -72,7 +72,7 @@ export class SnarkRecursionOptimizer {
   }
 
   /** @deprecated Use commitProofs. These legacy fields describe a hash commitment only. */
-  public foldProofs(proofs: AgentExecutionProof[]): RecursiveBatchNode {
+  public foldProofs(proofs: readonly AgentExecutionProof[]): RecursiveBatchNode {
     const { commitment, proofDigests } = this.commitProofs(proofs);
     return { nodeId: commitment, depth: 0, aggregatedProof: commitment, subProofDigests: proofDigests };
   }
