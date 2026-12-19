@@ -9,7 +9,7 @@
     "bench:state-tree": "npm run build && node bench/state-tree.mjs",
     "test": "vitest run",
     "lint": "eslint src/ --ext .ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --project tsconfig.check.json",
     "test:contracts": "node --test test-contracts/*.evm.mjs"
   },
   "keywords": [
