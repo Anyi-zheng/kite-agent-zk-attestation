@@ -8,10 +8,24 @@ import "./KiteAgentZKAttestation.sol";
  * @notice Mock implementation of BN254 Groth16 pairing verifier for testing Kite Agent Attestations
  */
 contract MockGroth16Verifier is IKiteVerifier {
+    address public immutable owner;
     bool public shouldPass = true;
 
-    function setShouldPass(bool _pass) external {
+    event ShouldPassUpdated(bool shouldPass);
+    error Unauthorized();
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert Unauthorized();
+        _;
+    }
+
+    function setShouldPass(bool _pass) external onlyOwner {
         shouldPass = _pass;
+        emit ShouldPassUpdated(_pass);
     }
 
     function verifyProof(
