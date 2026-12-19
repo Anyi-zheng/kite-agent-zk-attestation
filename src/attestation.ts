@@ -63,7 +63,14 @@ export class KiteZKAttestationRelay {
     if (verifyProof !== undefined && typeof verifyProof !== 'function') {
       throw new TypeError('Proof verifier must be a function when provided');
     }
-    const configSnapshot = { ...config };
+    // 配置字段可能来自 getter；校验和保存必须使用同一次读取，不能因展开丢字段。
+    const configSnapshot: KiteNetworkConfig = {
+      name: config.name,
+      chainId: config.chainId,
+      rpcUrl: config.rpcUrl,
+      contractAddress: config.contractAddress,
+      facilitatorUrl: config.facilitatorUrl,
+    };
     validateNetworkConfig(configSnapshot);
     this.config = configSnapshot;
   }
