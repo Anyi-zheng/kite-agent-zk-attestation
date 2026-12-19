@@ -23,9 +23,12 @@ export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], ro
 
   let node = hashLeaf(action);
   for (const step of path) {
-    if (!isDigest(step?.hash)) return false;
-    if (step.position === 'left') node = hashPair(step.hash, node);
-    else if (step.position === 'right') node = hashPair(node, step.hash);
+    // Snapshot each field once so accessor-backed steps cannot change after validation.
+    const hash = step?.hash;
+    const position = step?.position;
+    if (!isDigest(hash)) return false;
+    if (position === 'left') node = hashPair(hash, node);
+    else if (position === 'right') node = hashPair(node, hash);
     else return false;
   }
   return node === root.toLowerCase();
