@@ -98,6 +98,7 @@ export class AttestationPrunerDaemon {
   }
 
   public getRecordsByAgent(agentId: Hex): readonly EpochArchiveEntry[] {
+    assertHexString(agentId, 'agentId');
     const target = agentId.toLowerCase();
     return this.archive
       .filter((entry) => entry.agentId.toLowerCase() === target)
