@@ -1,5 +1,5 @@
 import { KiteZKAttestationRelay } from "./attestation.js";
-import { AgentExecutionProof } from "./types.js";
+import { AgentExecutionProof, AgentExecutionProofSchema } from "./types.js";
 import { type Hex } from "viem";
 
 export interface BatchAnchorRequest {
@@ -75,21 +75,20 @@ export class BatchAttestationPipeline {
     for (const proof of [...request.proofs]) {
       summary.totalProcessed++;
 
-      // Strict in-batch monotonicity check
-      // Malformed entries skip this check and are rejected by the relay's schema validation
-      // instead of crashing the whole batch.
-      if (
-        strictEpochOrdering &&
-        typeof proof?.agentId === "string" &&
-        typeof proof.computationEpoch === "bigint"
-      ) {
-        const lastSeen = batchSeenEpochs.get(proof.agentId.toLowerCase());
-        if (lastSeen !== undefined && proof.computationEpoch <= lastSeen) {
+      // Strict in-batch monotonicity check. Only a schema-valid proof may establish
+      // the sequence; malformed entries fall through to the relay, which rejects them
+      // with a schema reason instead of letting them suppress later valid proofs.
+      const parsedProof = strictEpochOrdering ? AgentExecutionProofSchema.safeParse(proof) : undefined;
+      if (parsedProof?.success) {
+        const agentId = parsedProof.data.agentId as Hex;
+        const epoch = parsedProof.data.computationEpoch;
+        const lastSeen = batchSeenEpochs.get(agentId.toLowerCase());
+        if (lastSeen !== undefined && epoch <= lastSeen) {
           summary.rejectedCount++;
           summary.rejections.push({
-            agentId: proof.agentId,
-            epoch: proof.computationEpoch,
-            reason: `Strict ordering violation: epoch ${proof.computationEpoch} is not strictly greater than previous batch epoch ${lastSeen}`,
+            agentId,
+            epoch,
+            reason: `Strict ordering violation: epoch ${epoch} is not strictly greater than previous batch epoch ${lastSeen}`,
           });
 
           if (stopOnFirstRejection) {
@@ -97,7 +96,7 @@ export class BatchAttestationPipeline {
           }
           continue;
         }
-        batchSeenEpochs.set(proof.agentId.toLowerCase(), proof.computationEpoch);
+        batchSeenEpochs.set(agentId.toLowerCase(), epoch);
       }
 
       const res = await this.relay.verifyAttestationProof(proof);
