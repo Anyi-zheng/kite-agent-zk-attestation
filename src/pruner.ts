@@ -1,6 +1,7 @@
 import { type Hex, isHex } from 'viem';
 
 export interface PruningFilter {
+  /** Omit to use the daemon default. An explicit null is an invalid age. */
   maxAgeMs?: number;
   retentionEpochThreshold?: bigint;
   /**
@@ -120,7 +121,7 @@ export class AttestationPrunerDaemon {
   }
 
   private scanArchive(filter: PruningFilter, retained?: EpochArchiveEntry[]): PruningReport {
-    const maxAgeMs = filter.maxAgeMs ?? this.defaultMaxAgeMs;
+    const { maxAgeMs = this.defaultMaxAgeMs } = filter;
     assertMaxAgeMs(maxAgeMs, 'maxAgeMs');
     const now = Date.now();
     const thresholdEpoch = filter.retentionEpochThreshold;

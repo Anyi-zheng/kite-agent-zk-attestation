@@ -181,6 +181,17 @@ describe('AttestationPrunerDaemon', () => {
     }
   );
 
+  it.each(['previewPrune', 'prune'] as const)('rejects a JSON null maxAgeMs in %s without applying the default', (method) => {
+    const entry = { agentId: agent1, epoch: 1n, anchoredTimestamp: 1, attestationDigest: digest1 };
+    daemon.recordAttestation(entry);
+
+    // Non-finite ages become null when a caller serializes its retention policy.
+    const filter = JSON.parse(JSON.stringify({ maxAgeMs: Infinity }));
+    expect(() => daemon[method](filter)).toThrow('maxAgeMs must be a non-negative finite number');
+    expect(daemon.getRecords()).toEqual([entry]);
+    expect(daemon[method]({ maxAgeMs: undefined }).prunedCount).toBe(1);
+  });
+
   it('accepts a zero max age and prunes past records', () => {
     daemon.recordAttestation({
       agentId: agent1,
