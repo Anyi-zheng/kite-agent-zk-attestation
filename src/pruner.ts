@@ -1,4 +1,4 @@
-import { type Hex, isHex } from 'viem';
+import { type Hex } from 'viem';
 
 export interface PruningFilter {
   maxAgeMs?: number;
@@ -29,8 +29,12 @@ function assertMaxAgeMs(value: number, field: string): void {
   }
 }
 
+function isWholeByteHex(value: unknown): value is string {
+  return typeof value === 'string' && /^0x(?:[0-9a-fA-F]{2})+$/.test(value);
+}
+
 function assertHexString(value: unknown, field: string): void {
-  if (typeof value !== 'string' || !isHex(value)) {
+  if (!isWholeByteHex(value)) {
     throw new TypeError(`${field} must be a hex string (0x...)`);
   }
 }
@@ -129,7 +133,7 @@ export class AttestationPrunerDaemon {
     }
     if (filter.targetAgentIds !== undefined) {
       for (const id of filter.targetAgentIds) {
-        if (!isHex(id)) {
+        if (!isWholeByteHex(id)) {
           throw new Error('targetAgentIds entries must be hex strings');
         }
       }

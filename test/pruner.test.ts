@@ -193,7 +193,7 @@ describe('AttestationPrunerDaemon', () => {
     expect(daemon.getRecordCount()).toBe(0);
   });
 
-  it.each(['not-hex', '', '0xzz', '0x123g'])(
+  it.each(['not-hex', '', '0x', '0x1', '0x123', '0xzz', '0x123g'])(
     'rejects non-hex agentId %s without recording it',
     (agentId) => {
       expect(() => daemon.recordAttestation({
@@ -206,7 +206,7 @@ describe('AttestationPrunerDaemon', () => {
     }
   );
 
-  it.each(['not-hex', '', '0xzz'])(
+  it.each(['not-hex', '', '0x', '0x1', '0xzz'])(
     'rejects non-hex attestationDigest %s without recording it',
     (attestationDigest) => {
       expect(() => daemon.recordAttestation({
@@ -259,6 +259,10 @@ describe('AttestationPrunerDaemon', () => {
     expect(() => daemon.prune({ targetAgentIds: ['0xaa', 'not-hex'] as unknown as Hex[] }))
       .toThrow('targetAgentIds entries must be hex strings');
     expect(() => daemon.prune({ targetAgentIds: [''] as unknown as Hex[] }))
+      .toThrow('targetAgentIds entries must be hex strings');
+    expect(() => daemon.prune({ targetAgentIds: ['0x'] as unknown as Hex[] }))
+      .toThrow('targetAgentIds entries must be hex strings');
+    expect(() => daemon.prune({ targetAgentIds: ['0x1'] as unknown as Hex[] }))
       .toThrow('targetAgentIds entries must be hex strings');
     expect(daemon.getRecordCount()).toBe(1);
   });
