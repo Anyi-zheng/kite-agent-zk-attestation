@@ -39,6 +39,9 @@ export class AgentStateTree {
   private levels?: Hex[][];
 
   constructor(initialLeaves: Hex[] = []) {
+    if (!Array.isArray(initialLeaves)) {
+      throw new TypeError('initialLeaves must be an array of 32-byte action digests');
+    }
     // forEach 会跳过稀疏槽位；每个输入位置都必须先通过摘要校验。
     for (const leaf of initialLeaves) this.validateLeaf(leaf);
     this.leaves = [...initialLeaves];
