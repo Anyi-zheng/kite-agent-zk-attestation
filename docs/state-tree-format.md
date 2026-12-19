@@ -28,6 +28,14 @@ The first root or path query on a nonempty tree builds and retains O(n)
 hashes. Subsequent appends update the right edge in O(log n) time.
 Reading the cached root takes O(1) time and generating a path takes O(log n).
 
+For example, with three leaves A, B and C, let `HA = keccak256(0x00 || A)`,
+`HB = keccak256(0x00 || B)`, `HC = keccak256(0x00 || C)` and
+`HAB = keccak256(0x01 || HA || HB)`. The root is
+`keccak256(0x01 || HAB || HC)`. The three returned paths are:
+- A: `[right HB, right HC]`
+- B: `[left HA, right HC]`
+- C: `[left HAB]` (C is promoted at the leaf level, so it has no step there)
+
 The reader can call the exported helper directly:
 
 ```ts
