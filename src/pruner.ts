@@ -29,6 +29,12 @@ function assertMaxAgeMs(value: number, field: string): void {
   }
 }
 
+function assertPruningFilter(filter: unknown): asserts filter is PruningFilter {
+  if (typeof filter !== 'object' || filter === null || Array.isArray(filter)) {
+    throw new TypeError('filter must be an object');
+  }
+}
+
 function assertHexString(value: unknown, field: string): void {
   if (typeof value !== 'string' || !isHex(value)) {
     throw new TypeError(`${field} must be a hex string (0x...)`);
@@ -108,6 +114,7 @@ export class AttestationPrunerDaemon {
    * Runs GC cycle based on age, epoch boundaries, and optional agent filters
    */
   public prune(filter: PruningFilter = {}): PruningReport {
+    assertPruningFilter(filter);
     const retained: EpochArchiveEntry[] = [];
     const report = this.scanArchive(filter, retained);
     this.archive = retained;
@@ -116,6 +123,7 @@ export class AttestationPrunerDaemon {
 
   /** Report what prune would remove from the current archive at the current time. */
   public previewPrune(filter: PruningFilter = {}): PruningReport {
+    assertPruningFilter(filter);
     return this.scanArchive(filter);
   }
 
