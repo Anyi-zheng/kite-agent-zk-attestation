@@ -209,6 +209,15 @@ export class KiteZKAttestationRelay {
     return this.knownEpochs.delete(agentId.toLowerCase());
   }
 
+  /**
+   * Returns a snapshot of the agent IDs currently tracked in the epoch cache.
+   * IDs are lowercase in first-acceptance order; mutating the returned array
+   * does not affect the relay.
+   */
+  public getKnownAgents(): Hex[] {
+    return [...this.knownEpochs.keys()] as Hex[];
+  }
+
   /** Drops every tracked agent from the epoch cache. */
   public clearKnownEpochs(): void {
     this.knownEpochs.clear();
