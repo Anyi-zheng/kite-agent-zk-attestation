@@ -149,7 +149,8 @@ export class KiteZKAttestationRelay {
       return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,
         agentId: proof.agentId, rejectionReason: 'Proof verifier unavailable' };
     }
-    // Verification may complete out of order; do not regress a concurrently accepted epoch.
+    // Verification may complete out of order; reject any completion whose epoch is not
+    // strictly above the accepted epoch, including a concurrent same-epoch duplicate.
     const currentEpoch = this.knownEpochs.get(proof.agentId.toLowerCase()) ?? 0n;
     if (proof.computationEpoch <= currentEpoch) {
       return { valid: false, attestationDigest: digest, epoch: proof.computationEpoch,

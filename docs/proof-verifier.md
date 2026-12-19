@@ -15,3 +15,6 @@ collection remain local results; no transaction is submitted or confirmed.
 This is an intentional behavior change for callers that previously relied on
 mock validation. The missing-verifier result is fail-closed, rather than a
 fallback to the former mock. Concurrent completions cannot move epochs back.
+Two concurrent submissions for the same agent and epoch also race to acceptance:
+at most one is accepted, and the losing submission fails revalidation without
+replacing the accepted epoch.
