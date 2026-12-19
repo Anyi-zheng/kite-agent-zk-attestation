@@ -48,9 +48,14 @@ npm install
 ### Build & Test
 
 ```bash
+npm run typecheck
 npm run test
 npm run build
 ```
+
+`npm run typecheck` checks the SDK under NodeNext, then checks the Vitest
+files under ES modules with bundler resolution so tests can use `import.meta.url`.
+Neither check emits files. The build still compiles only `src/` into `dist/`.
 
 ---
 

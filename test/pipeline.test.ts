@@ -127,7 +127,7 @@ describe("BatchAttestationPipeline", () => {
     );
     const pipeline = new BatchAttestationPipeline(relay);
     const agentId = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-    const proofs = [100n, 99n, 101n].map((computationEpoch) => ({
+    const proofs = [100n, 99n, 101n].map<AgentExecutionProof>((computationEpoch) => ({
       agentId,
       stateHash: "0x1111111111111111111111111111111111111111111111111111111111111111",
       computationEpoch,

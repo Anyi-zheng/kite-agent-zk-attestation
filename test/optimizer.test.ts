@@ -10,7 +10,7 @@ describe('SnarkRecursionOptimizer', () => {
     stateHash: '0x2222222222222222222222222222222222222222222222222222222222222222',
     computationEpoch: epoch,
     x402ReceiptHash: '0x3333333333333333333333333333333333333333333333333333333333333333',
-    zkProof: '0x' + '1234567890abcdef'.repeat(16), // 128 bytes
+    zkProof: `0x${'1234567890abcdef'.repeat(16)}`, // 128 bytes
   });
 
   it('evaluates zero compression for empty batch', () => {

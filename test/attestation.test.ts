@@ -119,6 +119,7 @@ describe('KiteZKAttestationRelay', () => {
 
   it.each(['0x0', '0x1234', 'not-an-address'])('rejects malformed contract address %s', (contractAddress) => {
     const config = { ...KITE_TESTNET_CONFIG, contractAddress };
+    // @ts-expect-error Exercise the runtime guard with arbitrary strings from untyped callers.
     expect(() => new KiteZKAttestationRelay(config, () => true)).toThrow('20-byte hex address');
   });
 
@@ -198,6 +199,7 @@ describe('KiteZKAttestationRelay', () => {
 
     it('rejects malformed agent IDs on cache reads and writes', () => {
       expect(() => relay.lastAcceptedEpoch('0x1234')).toThrow('32-byte hex string');
+      // @ts-expect-error This case deliberately omits the required hex prefix.
       expect(() => relay.forgetAgent('not-hex')).toThrow('32-byte hex string');
       expect(relay.knownAgentCount()).toBe(0);
     });
