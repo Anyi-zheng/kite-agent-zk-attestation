@@ -22,4 +22,7 @@ Each `agentId` has its own latest epoch. `anchorAttestation` reverts with
 agent's latest epoch, so replaying an anchored epoch or submitting a lower,
 previously unused one is rejected before the verifier is called and leaves
 state unchanged. Epoch sequences of different agents do not affect each other.
-These properties are covered by `test-contracts/verifier.evm.mjs`.
+Unset agents have a latest epoch of zero, so an initial submission must use a
+positive epoch; epoch zero reverts with `StaleComputationEpoch(0, 0)`.
+These properties are covered by `test-contracts/verifier.evm.mjs` and
+`test-contracts/anchor-inputs.evm.mjs`.

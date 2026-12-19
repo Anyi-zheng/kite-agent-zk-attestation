@@ -3,7 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import solc from 'solc';
 import ganache from 'ganache';
-import { createPublicClient, createWalletClient, custom, defineChain, encodeFunctionData, getContract, toFunctionSelector, zeroHash } from 'viem';
+import { createPublicClient, createWalletClient, custom, decodeAbiParameters, defineChain, encodeFunctionData, getContract, toFunctionSelector, zeroHash } from 'viem';
 
 // Accepts every proof, so only the registry's own checks can reject a submission.
 const permissiveVerifier = `// SPDX-License-Identifier: Apache-2.0
@@ -53,6 +53,27 @@ test('anchoring rejects zero sentinel identifiers on a private, in-process EVM',
     await t.test('a zero state hash (empty state tree root) is rejected', async () => {
       await assertAnchorReverts([agentId, zeroHash, 1n, receiptHash, '0x'], 'EmptyStateHash()');
       assert.equal(await registry.read.agentLatestEpoch([agentId]), 0n);
+    });
+    await t.test('a zero epoch is rejected for a fresh agent', async () => {
+      const freshAgent = '0x' + '44'.repeat(32);
+      await assert.rejects(
+        provider.request({ method: 'eth_call', params: [{ from: owner, to: registry.address,
+          data: encodeFunctionData({ abi: registry.abi, functionName: 'anchorAttestation',
+            args: [freshAgent, stateHash, 0n, receiptHash, '0x'] }) }, 'latest'] }),
+        error => {
+          const selector = toFunctionSelector('StaleComputationEpoch(uint256,uint256)');
+          if (!error.data?.startsWith(selector)) return false;
+          const [provided, current] = decodeAbiParameters(
+            [{ type: 'uint256' }, { type: 'uint256' }],
+            '0x' + error.data.slice(selector.length)
+          );
+          return provided === 0n && current === 0n;
+        }
+      );
+      assert.equal(await registry.read.agentLatestEpoch([freshAgent]), 0n);
+      const digest = await registry.read.keppetAttestationDigest([freshAgent, stateHash, 0n, receiptHash]);
+      const record = await registry.read.attestations([digest]);
+      assert.equal(record.timestamp ?? record[3], 0n);
     });
     await t.test('non-zero identifiers still anchor', async () => {
       const hash = await registry.write.anchorAttestation(
