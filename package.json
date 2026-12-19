@@ -6,6 +6,8 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
+    "test:package": "node scripts/check-package.mjs",
     "bench:state-tree": "npm run build && node bench/state-tree.mjs",
     "test": "vitest run",
     "lint": "eslint src/ --ext .ts",

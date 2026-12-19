@@ -52,6 +52,12 @@ npm run test
 npm run build
 ```
 
+To verify the package a consumer receives, run `npm run test:package` after
+`npm ci`. The check packs a clean copy without `dist/`, installs the tarball
+offline with install scripts disabled, then compiles and runs a TypeScript
+consumer. It uses the locked dependencies in npm's cache and leaves your
+existing build untouched.
+
 ---
 
 ## 📜 Smart Contract Interface
