@@ -5,8 +5,8 @@ export interface RetryOptions {
   maxRetries?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
-  /** Return false to stop retrying and rethrow the error immediately. */
-  shouldRetry?: (err: unknown, attempt: number) => boolean;
+  /** Return (or resolve) true to retry; any other value rethrows the error immediately. */
+  shouldRetry?: (err: unknown, attempt: number) => boolean | Promise<boolean>;
 }
 
 export async function executeWithJitterRetry<T>(
@@ -41,14 +41,16 @@ export async function executeWithJitterRetry<T>(
       attempt++;
       if (attempt > maxRetries) throw err;
       if (shouldRetry) {
-        let retry: boolean;
+        let retry: unknown;
         try {
-          retry = shouldRetry(err, attempt);
+          // Await the predicate so an async result cannot be mistaken for a truthy promise.
+          retry = await shouldRetry(err, attempt);
         } catch {
           // A faulty predicate must not mask the operation's own failure.
           throw err;
         }
-        if (!retry) throw err;
+        // Only a literal true permits another attempt; non-boolean return values stop.
+        if (retry !== true) throw err;
       }
       // Cap the exponent: 2 ** attempt overflows to Infinity past 1023, and
       // 0 * Infinity would otherwise produce a NaN delay.
