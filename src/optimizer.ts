@@ -44,7 +44,15 @@ function assertProofArray(proofs: unknown): asserts proofs is AgentExecutionProo
  * The historical class name is retained for source compatibility.
  */
 export class SnarkRecursionOptimizer {
-  constructor(_recursionThreshold = 4) {}
+  /**
+   * The threshold is retained for source compatibility even though this class
+   * only builds ordered hash commitments and performs no recursive folding.
+   */
+  constructor(recursionThreshold = 4) {
+    if (!Number.isSafeInteger(recursionThreshold) || recursionThreshold <= 0) {
+      throw new RangeError('recursionThreshold must be a positive safe integer');
+    }
+  }
 
   /** No compression is performed; byte counts therefore remain equal. */
   public evaluateCompression(proofs: AgentExecutionProof[]): ProofCompressionMetrics {
