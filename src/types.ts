@@ -15,7 +15,9 @@ export const AgentExecutionProofSchema = z.object({
   zkProof: z.string().refine((val): val is Hex => isHex(val) && /^0x(?:[0-9a-fA-F]{2})+$/.test(val), {
     message: 'zkProof must be a non-empty hex string of whole bytes',
   }),
-  timestamp: z.number().int().positive().optional(),
+  timestamp: z.number().int().positive().max(Number.MAX_SAFE_INTEGER, {
+    message: 'timestamp must be a safe integer (at most 2^53 - 1)',
+  }).optional(),
 });
 
 export type AgentExecutionProof = z.infer<typeof AgentExecutionProofSchema>;

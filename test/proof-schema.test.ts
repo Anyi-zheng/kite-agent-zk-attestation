@@ -9,6 +9,25 @@ const base = {
   x402ReceiptHash: '0x' + '33'.repeat(32),
 };
 
+describe('AgentExecutionProofSchema timestamp', () => {
+  it('accepts a positive safe integer', () => {
+    expect(AgentExecutionProofSchema.safeParse({ ...base, zkProof: '0x12ab', timestamp: 1_700_000_000_000 }).success).toBe(true);
+    expect(AgentExecutionProofSchema.safeParse({ ...base, zkProof: '0x12ab', timestamp: Number.MAX_SAFE_INTEGER }).success).toBe(true);
+  });
+
+  it('rejects integers that cannot round-trip through a JavaScript number', () => {
+    const result = AgentExecutionProofSchema.safeParse({ ...base, zkProof: '0x12ab', timestamp: Number.MAX_SAFE_INTEGER + 1 });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].message).toContain('timestamp');
+    }
+  });
+
+  it.each([0, -1, 1.5, Number.POSITIVE_INFINITY, Number.NaN])('rejects invalid timestamp %s', timestamp => {
+    expect(AgentExecutionProofSchema.safeParse({ ...base, zkProof: '0x12ab', timestamp }).success).toBe(false);
+  });
+});
+
 describe('AgentExecutionProofSchema zkProof', () => {
   it('accepts non-empty whole-byte hex', () => {
     expect(AgentExecutionProofSchema.safeParse({ ...base, zkProof: '0x12ab' }).success).toBe(true);
