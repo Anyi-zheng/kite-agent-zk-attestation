@@ -15,3 +15,12 @@ collection remain local results; no transaction is submitted or confirmed.
 This is an intentional behavior change for callers that previously relied on
 mock validation. The missing-verifier result is fail-closed, rather than a
 fallback to the former mock. Concurrent completions cannot move epochs back.
+
+## Batch rejection reporting
+
+`BatchAttestationPipeline` copies each rejected relay result's `agentId` and
+`epoch` into `summary.rejections`. When a relay result omits
+`rejectionReason`, the pipeline records the fallback string
+`Unknown validation failure`, so every rejection entry still carries a reason.
+The test suite locks this fallback in
+`test/pipeline-rejection-fallback.test.ts`.
