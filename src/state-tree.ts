@@ -31,6 +31,32 @@ export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], ro
   return node === root.toLowerCase();
 }
 
+/** Check an action at a zero-based index using a trusted root and leaf count. */
+export function verifyInclusionPathAtIndex(
+  action: Hex,
+  path: readonly MerkleStep[],
+  root: Hex,
+  index: number,
+  leafCount: number
+): boolean {
+  if (!Array.isArray(path) || !Number.isSafeInteger(leafCount) || leafCount < 1 ||
+      !Number.isSafeInteger(index) || index < 0 || index >= leafCount) return false;
+
+  // Only real siblings consume steps. A final unpaired node advances unchanged.
+  const checked: MerkleStep[] = [];
+  for (let width = leafCount; width > 1; width = Math.ceil(width / 2)) {
+    const isRight = index % 2 === 1;
+    if (isRight || index + 1 < width) {
+      const position = isRight ? 'left' : 'right';
+      const step = path[checked.length];
+      if (step?.position !== position) return false;
+      checked.push({ position, hash: step.hash });
+    }
+    index = Math.floor(index / 2);
+  }
+  return checked.length === path.length && verifyInclusionPath(action, checked, root);
+}
+
 /**
  * Utility for aggregating agent execution actions into a Merkle digest
  */

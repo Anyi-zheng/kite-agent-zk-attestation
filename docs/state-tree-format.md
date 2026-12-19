@@ -14,6 +14,26 @@ Do not compare a legacy root with a corrected root or claim old attestations
 were retroactively verified. This changes the state commitment only; it does
 not introduce a ZK circuit or verify on-chain attestations.
 
+## Choosing a verifier
+
+Use `verifyInclusionPath` to check whether an action occurs anywhere in
+the tree. When the order of actions matters, obtain both the root and the
+leaf count from a trusted record of the same snapshot. Pass the expected
+zero-based index along with the existing sibling steps.
+
+```ts
+const matches = verifyInclusionPathAtIndex(
+  actionDigest, siblingSteps, trustedStateRoot, expectedIndex, trustedLeafCount
+);
+```
+
+The indexed check requires a positive safe integer count and a safe integer
+index in range. It checks the side of each sibling and rejects missing or
+extra steps. In a five-action tree, index 4 advances twice without a sibling
+and then needs one left sibling. Index 2 of a three-action tree also needs
+just one left sibling. The path alone cannot tell the reader which count
+to trust.
+
 ## Disclosing a single action
 
 Call `tree.getInclusionPath(index)` with a zero-based index into the ordered
