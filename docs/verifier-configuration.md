@@ -23,3 +23,15 @@ agent's latest epoch, so replaying an anchored epoch or submitting a lower,
 previously unused one is rejected before the verifier is called and leaves
 state unchanged. Epoch sequences of different agents do not affect each other.
 These properties are covered by `test-contracts/verifier.evm.mjs`.
+
+## Verifier inputs
+
+`anchorAttestation` forwards the submitted `zkProof` bytes unchanged together with
+the four public inputs, in the same order as the TypeScript relay's
+`generateVerifierPublicInputs`:
+
+`[uint256(agentId), uint256(stateHash), computationEpoch, uint256(x402ReceiptHash)]`
+
+A configured verifier must bind both the proof bytes and all four inputs. A mismatch
+in any of them must reject the anchor without writing a record or advancing the
+agent's latest epoch. `test-contracts/verifier-inputs.evm.mjs` locks this forwarding.
