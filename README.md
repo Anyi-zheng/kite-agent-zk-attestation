@@ -90,8 +90,17 @@ To save a preview as JSON, build the package and run the local example:
 
 ~~~sh
 npm run build
-node examples/preview-pruning.cjs > preview.json
+node examples/preview-pruning.cjs preview.json
 ~~~
+
+The example writes UTF-8 JSON to one output path, replacing any existing file.
+Quote paths containing spaces, such as `"monthly preview.json"`. For a filename
+that starts with a dash, use a relative path such as `./-preview.json`.
+Omit the path to print the same JSON to stdout.
+
+Use `-h` or `--help` alone to see usage, even before building the package.
+Unknown options, an empty path or extra arguments exit with code 2 without
+writing a file.
 
 The example creates two in-memory entries and previews a cutoff between them.
 The report lists one candidate with epoch `"9007199254740993"`. Epochs are
