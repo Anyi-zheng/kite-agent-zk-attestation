@@ -46,6 +46,14 @@ function assertEntry(entry: EpochArchiveEntry): void {
   }
 }
 
+function snapshotPruningFilter(filter: PruningFilter): PruningFilter {
+  return {
+    maxAgeMs: filter.maxAgeMs,
+    retentionEpochThreshold: filter.retentionEpochThreshold,
+    targetAgentIds: filter.targetAgentIds,
+  };
+}
+
 /**
  * AttestationPrunerDaemon
  * Manages cache lifecycle and purges expired epoch attestation proofs from local hot storage
@@ -120,6 +128,8 @@ export class AttestationPrunerDaemon {
   }
 
   private scanArchive(filter: PruningFilter, retained?: EpochArchiveEntry[]): PruningReport {
+    // Read filter getters once so the validated target list is the one used for pruning.
+    filter = snapshotPruningFilter(filter);
     const maxAgeMs = filter.maxAgeMs ?? this.defaultMaxAgeMs;
     assertMaxAgeMs(maxAgeMs, 'maxAgeMs');
     const now = Date.now();
