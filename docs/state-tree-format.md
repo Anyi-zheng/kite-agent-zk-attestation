@@ -36,8 +36,10 @@ const included = verifyInclusionPath(actionDigest, siblingSteps, trustedStateRoo
 
 Obtain the root independently from the attestation being checked. The
 function checks membership of the action digest and returns false on a
-mismatch or malformed step. It does not establish an action index, tree
-size, or correctness of the attestation's ZK proof.
+mismatch or malformed step. A path with more than 256 steps is rejected
+before hashing because a tree rooted in a bytes32 digest cannot be deeper
+than that. The function does not establish an action index, tree size, or
+correctness of the attestation's ZK proof.
 
 ## Measuring repeated reads and appends
 

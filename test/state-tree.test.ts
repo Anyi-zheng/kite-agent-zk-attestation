@@ -154,4 +154,24 @@ describe('verifyInclusionPath', () => {
     expect(verifyInclusionPath('0x01', path, root)).toBe(false);
     expect(verifyInclusionPath(leaves[0], path, '0x')).toBe(false);
   });
+
+  it('rejects a path deeper than a bytes32 Merkle tree without reading its steps', () => {
+    const step = { hash: leaves[0], position: 'right' as const };
+    const oversized = Array.from({ length: 257 }, () => step);
+    let read = false;
+    Object.defineProperty(oversized, 256, { get: () => { read = true; return step; } });
+
+    expect(verifyInclusionPath(leaves[0], oversized, root)).toBe(false);
+    expect(read).toBe(false);
+  });
+
+  it('still reads a path at the maximum supported Merkle depth', () => {
+    const step = { hash: leaves[0], position: 'right' as const };
+    const maximum = Array.from({ length: 256 }, () => step);
+    let read = false;
+    Object.defineProperty(maximum, 255, { get: () => { read = true; return step; } });
+
+    expect(verifyInclusionPath(leaves[0], maximum, root)).toBe(false);
+    expect(read).toBe(true);
+  });
 });

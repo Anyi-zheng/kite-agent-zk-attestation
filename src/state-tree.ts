@@ -5,6 +5,10 @@ export interface MerkleStep {
   position: 'left' | 'right';
 }
 
+// A bytes32-tagged Merkle tree can have at most 256 levels, so one inclusion
+// path can never have more than 256 steps.
+const MAX_MERKLE_DEPTH = 256;
+
 function isDigest(value: unknown): value is Hex {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{64}$/.test(value);
 }
@@ -20,6 +24,8 @@ function hashPair(left: Hex, right: Hex): Hex {
 /** Check a disclosed action against an independently trusted Kite state root. */
 export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], root: Hex): boolean {
   if (!isDigest(action) || !isDigest(root) || !Array.isArray(path)) return false;
+  // Reject an oversized untrusted path before hashing any of its steps.
+  if (path.length > MAX_MERKLE_DEPTH) return false;
 
   let node = hashLeaf(action);
   for (const step of path) {
