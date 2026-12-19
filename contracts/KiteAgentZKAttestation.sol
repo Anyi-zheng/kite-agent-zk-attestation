@@ -37,6 +37,8 @@ contract KiteAgentZKAttestation {
     // Mapping from attestation digest to on-chain record
     mapping(bytes32 => AttestationRecord) public attestations;
     mapping(bytes32 => uint256) public agentLatestEpoch;
+    // Owner-registered address allowed to submit an agent's attestations.
+    mapping(bytes32 => address) public agentOperator;
 
     event AttestationAnchored(
         bytes32 indexed attestationHash,
@@ -50,6 +52,7 @@ contract KiteAgentZKAttestation {
     event VerifierUpdated(address indexed oldVerifier, address indexed newVerifier);
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event AgentOperatorUpdated(bytes32 indexed agentId, address indexed previousOperator, address indexed newOperator);
 
     error InvalidProof();
     error StaleComputationEpoch(uint256 provided, uint256 current);
@@ -99,9 +102,23 @@ contract KiteAgentZKAttestation {
     }
 
     /**
+     * @notice Registers the address allowed to submit an agent's attestations.
+     * @dev Passing address(0) clears the registration, returning the agent to
+     *      owner-only submission. Registration prevents a copied proof from
+     *      being submitted by an arbitrary observer.
+     */
+    function setAgentOperator(bytes32 agentId, address operator) external onlyOwner {
+        address previousOperator = agentOperator[agentId];
+        agentOperator[agentId] = operator;
+        emit AgentOperatorUpdated(agentId, previousOperator, operator);
+    }
+
+    /**
      * @notice Submits and verifies a zero-knowledge attestation of autonomous agent execution.
      * @dev Zero agentId and stateHash are reserved sentinels (rejected result / empty state tree)
-     *      and are never anchored, whatever the verifier would accept.
+     *      and are never anchored, whatever the verifier would accept. The owner anchors
+     *      agents without a registered operator; once an operator is registered, only that
+     *      operator can submit, so a copied proof cannot change the recorded attestor.
      * @param agentId Unique identifier of the Kite Autonomous Agent
      * @param stateHash Merkle root or digest representing internal agent memory/state
      * @param computationEpoch Monotonically increasing epoch sequence
@@ -117,6 +134,14 @@ contract KiteAgentZKAttestation {
     ) external returns (bytes32 attestationHash) {
         if (agentId == bytes32(0)) revert EmptyAgentId();
         if (stateHash == bytes32(0)) revert EmptyStateHash();
+
+        address attestor = agentOperator[agentId];
+        if (attestor == address(0)) {
+            if (msg.sender != owner) revert Unauthorized();
+            attestor = msg.sender;
+        } else if (msg.sender != attestor) {
+            revert Unauthorized();
+        }
 
         if (computationEpoch <= agentLatestEpoch[agentId]) {
             revert StaleComputationEpoch(computationEpoch, agentLatestEpoch[agentId]);
@@ -150,7 +175,7 @@ contract KiteAgentZKAttestation {
             stateHash: stateHash,
             computationEpoch: computationEpoch,
             timestamp: block.timestamp,
-            attestor: msg.sender,
+            attestor: attestor,
             x402ReceiptHash: x402ReceiptHash
         });
 
@@ -161,7 +186,7 @@ contract KiteAgentZKAttestation {
             agentId,
             stateHash,
             computationEpoch,
-            msg.sender,
+            attestor,
             x402ReceiptHash
         );
     }
