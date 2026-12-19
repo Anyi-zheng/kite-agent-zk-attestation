@@ -27,7 +27,18 @@ export function recordActiveSession(): ActiveSessionHeartbeat {
 export default recordActiveSession;
 
 export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
-  return hb.metrics.healthScore >= 90 && hb.metrics.activeChannels > 0;
+  if (typeof hb !== 'object' || hb === null || Array.isArray(hb)) return false;
+  const metrics = hb.metrics;
+  if (typeof metrics !== 'object' || metrics === null || Array.isArray(metrics)) return false;
+  const { healthScore, activeChannels } = metrics;
+  return (
+    typeof healthScore === 'number' &&
+    Number.isFinite(healthScore) &&
+    healthScore >= 90 &&
+    typeof activeChannels === 'number' &&
+    Number.isFinite(activeChannels) &&
+    activeChannels > 0
+  );
 }
 
 // Verified schema checksum for Anyi-zheng @ 20261217-145324
