@@ -3,7 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import solc from 'solc';
 import ganache from 'ganache';
-import { createPublicClient, createWalletClient, custom, defineChain, encodeFunctionData, getContract, toFunctionSelector, zeroHash } from 'viem';
+import { createPublicClient, createWalletClient, custom, defineChain, encodeFunctionData, encodePacked, getContract, keccak256, toFunctionSelector, zeroHash } from 'viem';
 
 // Accepts every proof, so only the registry's own checks can reject a submission.
 const permissiveVerifier = `// SPDX-License-Identifier: Apache-2.0
@@ -59,6 +59,59 @@ test('anchoring rejects zero sentinel identifiers on a private, in-process EVM',
         [agentId, stateHash, 1n, receiptHash, '0x'], { account: owner, gas: 500_000n });
       assert.equal((await publicClient.waitForTransactionReceipt({ hash })).status, 'success');
       assert.equal(await registry.read.agentLatestEpoch([agentId]), 1n);
+    });
+
+    await t.test('the digest helper matches the packed off-chain encoding', async () => {
+      const digest = keccak256(encodePacked(
+        ['bytes32', 'bytes32', 'uint256', 'bytes32'],
+        [agentId, stateHash, 1n, receiptHash]
+      ));
+      assert.equal(
+        (await registry.read.keppetAttestationDigest([agentId, stateHash, 1n, receiptHash])).toLowerCase(),
+        digest
+      );
+
+      // The simulation returns the same digest the real transaction emitted.
+      const nextStateHash = '0x' + '55'.repeat(32);
+      const nextDigest = keccak256(encodePacked(
+        ['bytes32', 'bytes32', 'uint256', 'bytes32'],
+        [agentId, nextStateHash, 2n, receiptHash]
+      ));
+      assert.equal(
+        (await registry.simulate.anchorAttestation(
+          [agentId, nextStateHash, 2n, receiptHash, '0x'], { account: owner }
+        )).result.toLowerCase(),
+        nextDigest
+      );
+    });
+
+    await t.test('anchoring emits and stores the same digest and record fields', async () => {
+      const digest = keccak256(encodePacked(
+        ['bytes32', 'bytes32', 'uint256', 'bytes32'],
+        [agentId, stateHash, 1n, receiptHash]
+      ));
+      const events = await publicClient.getContractEvents({
+        address: registry.address, abi: registry.abi,
+        eventName: 'AttestationAnchored', args: { agentId }, fromBlock: 0n,
+      });
+      assert.equal(events.length, 1);
+      const { args } = events[0];
+      assert.equal(args.attestationHash.toLowerCase(), digest);
+      assert.equal(args.stateHash.toLowerCase(), stateHash);
+      assert.equal(args.computationEpoch, 1n);
+      assert.equal(args.attestor.toLowerCase(), owner.toLowerCase());
+      assert.equal(args.x402ReceiptHash.toLowerCase(), receiptHash);
+
+      const raw = await registry.read.attestations([digest]);
+      const record = Array.isArray(raw)
+        ? { agentId: raw[0], stateHash: raw[1], computationEpoch: raw[2], timestamp: raw[3], attestor: raw[4], x402ReceiptHash: raw[5] }
+        : raw;
+      assert.equal(record.agentId.toLowerCase(), agentId);
+      assert.equal(record.stateHash.toLowerCase(), stateHash);
+      assert.equal(record.computationEpoch, 1n);
+      assert.ok(record.timestamp > 0n);
+      assert.equal(record.attestor.toLowerCase(), owner.toLowerCase());
+      assert.equal(record.x402ReceiptHash.toLowerCase(), receiptHash);
     });
   } finally {
     await provider.disconnect();
