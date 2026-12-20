@@ -9,7 +9,7 @@ function proof(epoch = 1n): AgentExecutionProof {
 }
 
 describe('verifier input integrity', () => {
-  for (const field of ['computationEpoch', 'agentId', 'publicInputs'] as const) {
+  for (const field of ['computationEpoch', 'agentId', 'stateHash', 'x402ReceiptHash', 'publicInputs'] as const) {
     it(`rejects a verifier that mutates ${field} without advancing accepted state`, async () => {
       let mutate = true;
       // 本地验证器替身只用于边界测试，不提供真实 SNARK 验证或链上锚定证据。
@@ -17,6 +17,8 @@ describe('verifier input integrity', () => {
         if (mutate) {
           if (field === 'computationEpoch') candidate.computationEpoch = 2n;
           else if (field === 'agentId') candidate.agentId = other;
+          else if (field === 'stateHash') candidate.stateHash = other;
+          else if (field === 'x402ReceiptHash') candidate.x402ReceiptHash = other;
           else (inputs as unknown as Hex[])[0] = other;
         }
         return true;
