@@ -16,9 +16,9 @@
 Autonomous AI Agents operating in decentralized swarms require verifiable execution integrity without exposing proprietary weights, prompts, or sensitive internal state data.
 
 **`kite-agent-zk-attestation`** provides:
-- **Groth16 / Snark Verifier**: On-chain cryptographic validation of off-chain AI reasoning batches.
+- **Verifier Interface**: Anchoring invokes a configured `IKiteVerifier` contract; no circuit, proving key, or production verifier is bundled (see [proof-verifier.md](docs/proof-verifier.md)).
 - **Monotonic Epoch Sequencer**: Rollback-proof and replay-resistant sequence tracking per Agent ID.
-- **x402 Micropayment Linkage**: Cryptographically couples EIP-712 payment authorization receipts with verifiable computation digests.
+- **x402 Micropayment Linkage**: Binds an x402 payment receipt hash into the attestation digest together with agent state and epoch.
 - **Dual Network Support**: Pre-configured for Kite Testnet (EIP-155: `2368`) and Kite Mainnet (`2366`).
 
 ---
