@@ -26,6 +26,9 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
   if (typeof config.name !== 'string' || !config.name.trim()) {
     throw new Error('Network name must not be empty');
   }
+  if (/[\u0000-\u001F\u007F-\u009F]/.test(config.name)) {
+    throw new Error('Network name must not contain control characters');
+  }
   if (!Number.isSafeInteger(config.chainId) || config.chainId <= 0) {
     throw new Error('Network chain ID must be a positive safe integer');
   }
