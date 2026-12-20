@@ -6,7 +6,7 @@ export interface PruningFilter {
   /**
    * Optional whitelist of agent IDs to selectively prune or retain.
    */
-  targetAgentIds?: Hex[];
+  targetAgentIds?: readonly Hex[];
 }
 
 export interface EpochArchiveEntry {
@@ -65,7 +65,7 @@ export class AttestationPrunerDaemon {
     this.maxRetainedCapacity = maxRetainedCapacity;
   }
 
-  public recordAttestation(entry: EpochArchiveEntry): void {
+  public recordAttestation(entry: Readonly<EpochArchiveEntry>): void {
     assertEntry(entry);
     if (!Number.isFinite(entry.anchoredTimestamp) || entry.anchoredTimestamp <= 0) {
       throw new RangeError('anchoredTimestamp must be a positive finite number');
@@ -107,7 +107,7 @@ export class AttestationPrunerDaemon {
   /**
    * Runs GC cycle based on age, epoch boundaries, and optional agent filters
    */
-  public prune(filter: PruningFilter = {}): PruningReport {
+  public prune(filter: Readonly<PruningFilter> = {}): PruningReport {
     const retained: EpochArchiveEntry[] = [];
     const report = this.scanArchive(filter, retained);
     this.archive = retained;
@@ -115,11 +115,11 @@ export class AttestationPrunerDaemon {
   }
 
   /** Report what prune would remove from the current archive at the current time. */
-  public previewPrune(filter: PruningFilter = {}): PruningReport {
+  public previewPrune(filter: Readonly<PruningFilter> = {}): PruningReport {
     return this.scanArchive(filter);
   }
 
-  private scanArchive(filter: PruningFilter, retained?: EpochArchiveEntry[]): PruningReport {
+  private scanArchive(filter: Readonly<PruningFilter>, retained?: EpochArchiveEntry[]): PruningReport {
     const maxAgeMs = filter.maxAgeMs ?? this.defaultMaxAgeMs;
     assertMaxAgeMs(maxAgeMs, 'maxAgeMs');
     const now = Date.now();
