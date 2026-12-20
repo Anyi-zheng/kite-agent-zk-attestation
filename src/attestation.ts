@@ -37,6 +37,9 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
     throw new Error('Network contract address must not be the zero address');
   }
   for (const [field, value] of [['RPC', config.rpcUrl], ['Facilitator', config.facilitatorUrl]] as const) {
+    if (typeof value === 'string' && /[\u0000-\u001F\u007F\s]/.test(value)) {
+      throw new Error(`${field} URL must not contain whitespace or control characters`);
+    }
     let url: URL;
     try {
       url = new URL(value);
