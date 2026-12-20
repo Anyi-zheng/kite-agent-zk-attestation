@@ -6,7 +6,8 @@ commit all actions and must not be used as integrity evidence.
 The corrected format accepts 32-byte action digests. Leaves are
 `keccak256(0x00 || digest)` and internal nodes are
 `keccak256(0x01 || left || right)`. Order is significant. An unpaired node
-is promoted unchanged; an empty tree retains the all-zero sentinel.
+is promoted unchanged; an empty tree retains the all-zero sentinel, which is
+not a membership commitment and never verifies an inclusion path.
 
 All nonempty roots change, including single-leaf trees. Rebuild trees from
 their original ordered action digests and version any stored root metadata.
@@ -23,7 +24,8 @@ position to place the sibling on the indicated side of the running hash,
 then apply the tagged internal hash. Compare the final hash to the trusted
 state root in the Kite attestation. Promoted nodes have no step. A
 single-action tree has an empty path. Invalid indices throw RangeError.
-Generate a fresh path after appending actions to match the new root.
+Generate a fresh path after appending actions to match the new root; a path
+captured before an append only verifies against the earlier root.
 The first root or path query on a nonempty tree builds and retains O(n)
 hashes. Subsequent appends update the right edge in O(log n) time.
 Reading the cached root takes O(1) time and generating a path takes O(log n).
