@@ -1,6 +1,10 @@
-import { KiteZKAttestationRelay } from "./attestation.js";
-import { AgentExecutionProof } from "./types.js";
+import { type AgentExecutionProof, type AttestationVerificationResult } from "./types.js";
 import { type Hex } from "viem";
+
+/** Minimal relay surface used by the pipeline; any compatible verifier can be injected. */
+export interface AttestationProofRelay {
+  verifyAttestationProof(rawProof: AgentExecutionProof): Promise<AttestationVerificationResult>;
+}
 
 export interface BatchAnchorRequest {
   proofs: AgentExecutionProof[];
@@ -37,9 +41,9 @@ export interface BatchAnchorSummary {
  * Pipeline processor for high-frequency agent swarm attestations
  */
 export class BatchAttestationPipeline {
-  private relay: KiteZKAttestationRelay;
+  private relay: AttestationProofRelay;
 
-  constructor(relay: KiteZKAttestationRelay) {
+  constructor(relay: AttestationProofRelay) {
     if (typeof relay?.verifyAttestationProof !== "function") {
       throw new TypeError("relay must provide a verifyAttestationProof function");
     }
