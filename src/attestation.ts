@@ -117,7 +117,20 @@ export class KiteZKAttestationRelay {
   public async verifyAttestationProof(
     rawProof: unknown
   ): Promise<AttestationVerificationResult> {
-    const parseResult = AgentExecutionProofSchema.safeParse(rawProof);
+    let parseResult: ReturnType<typeof AgentExecutionProofSchema.safeParse>;
+    try {
+      parseResult = AgentExecutionProofSchema.safeParse(rawProof);
+    } catch {
+      // A proof object with a throwing accessor or revoked proxy is still an
+      // invalid proof: fail closed with the same zero sentinels as schema errors.
+      return {
+        valid: false,
+        attestationDigest: zeroHash,
+        epoch: 0n,
+        agentId: zeroHash,
+        rejectionReason: 'Schema validation failed: proof fields could not be read',
+      };
+    }
     if (!parseResult.success) {
       return {
         valid: false,
