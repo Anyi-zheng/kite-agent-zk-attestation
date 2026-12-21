@@ -82,6 +82,12 @@ for the trusted root. A path with a missing step, an extra step, or a fabricated
 step for a promoted node reconstructs a different hash and returns false. The
 empty path only verifies against a single-action tree's root.
 
+## Restoring a snapshot
+
+To rebuild an independent tree from an ordered snapshot, pass the snapshot
+directly to the constructor: `const restored = new AgentStateTree(tree.getLeaves());`
+Appending to either tree only changes that tree.
+
 ## Measuring repeated reads and appends
 
 Run `npm run bench:state-tree` to compare a tree with warmed Merkle levels
