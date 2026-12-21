@@ -108,6 +108,27 @@ describe('KiteZKAttestationRelay', () => {
     expect((await checked.verifyAttestationProof(validProof)).valid).toBe(true);
   });
 
+  it('accepts only one of two concurrent submissions for the same epoch', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const checked = new KiteZKAttestationRelay(KITE_TESTNET_CONFIG, async () => {
+      await pending;
+      return true;
+    });
+    const first = checked.verifyAttestationProof(validProof);
+    const duplicate = checked.verifyAttestationProof({
+      ...validProof,
+      stateHash: '0x4444444444444444444444444444444444444444444444444444444444444444',
+    });
+    release();
+    const results = await Promise.all([first, duplicate]);
+    expect(results.filter((result) => result.valid)).toHaveLength(1);
+    expect(results.find((result) => !result.valid)?.rejectionReason)
+      .toContain('Epoch rollback or replay detected after verification');
+    expect(checked.knownAgentCount()).toBe(1);
+    expect(checked.lastAcceptedEpoch(validProof.agentId)).toBe(validProof.computationEpoch);
+  });
+
   it('rejects late lower epochs after concurrent verification', async () => {
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
