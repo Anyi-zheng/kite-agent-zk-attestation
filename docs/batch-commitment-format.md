@@ -26,3 +26,29 @@ When replaying the fixture from a database, keep observation timestamps in
 local metadata. Two observations of the same proof may have different
 timestamps and still have exactly the same item digest. The fixture test
 also replays the batch with a distinct timestamp on every observation.
+
+Use `computeProofItemDigest(proof)` from the package entrypoint to compare
+a single proof with an entry in `proofDigests` without building a new batch.
+The helper validates the input and returns the v1 item digest. Checking batch
+membership still requires an independently trusted batch commitment and the
+ordered digest list.
+
+Call `computeBatchCommitment(proofDigests)` to hash a stored list and
+compare the result with the trusted commitment. Preserve the original order
+and duplicates. The function requires at least one 32-byte digest.
+
+Run `npm run build && node examples/check-batch-receipt.cjs` to check a sample
+receipt against a fixed v1 commitment. The example restores a decimal epoch
+from its saved string with `BigInt`, checks the whole ordered list against the
+trusted commitment, and compares the supplied proof with the digest at the
+claimed index. It also exercises a wrong index and a reordered list. This
+check establishes inclusion of the supplied bytes. Verifying the underlying
+proof requires the corresponding verifier.
+
+To check a receipt saved by another application, run
+`node examples/check-batch-receipt.cjs receipt.json "$TRUSTED_BATCH_COMMITMENT"`.
+Supply the trusted commitment from an independent source. The JSON object
+contains a zero-based integer `index`, the ordered `proofDigests` array and
+the `proof` object shown in the example. Encode `proof.computationEpoch` as
+a decimal string so epochs above JavaScript's safe integer range survive
+serialization. The command exits with status 1 if the receipt fails validation.
