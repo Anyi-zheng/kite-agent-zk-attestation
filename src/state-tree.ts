@@ -67,7 +67,9 @@ export function verifyInclusionPathAtIndex(
 }
 
 /**
- * Utility for aggregating agent execution actions into a Merkle digest
+ * Utility for aggregating agent execution actions into a Merkle digest.
+ * Duplicate action digests remain independent leaves at their insertion
+ * positions, so multiplicity is committed and each occurrence has its own path.
  */
 export class AgentStateTree {
   private leaves: Hex[] = [];
