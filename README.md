@@ -143,6 +143,9 @@ The report lists one candidate with epoch `"9007199254740993"`. Epochs are
 exported as decimal strings so they retain precision beyond JavaScript's safe
 integer range. Read one back with `BigInt(report.prunedEpochs[0].epoch)`.
 
+See [archive-retention.md](docs/archive-retention.md) for the recording,
+capacity eviction, and pruning filter rules.
+
 ## Epoch cache resets
 
 `forgetAgent(agentId)` clears that agent's accepted epoch and invalidates its
@@ -157,5 +160,3 @@ state or interfere with replacement work. Fresh proofs may establish a new
 epoch sequence after a reset. These methods only affect local acceptance;
 they do not cancel verifier calls or revert any external/on-chain activity.
 Normal replay/monotonicity checks and verifier failures remain unchanged.
-
-```
