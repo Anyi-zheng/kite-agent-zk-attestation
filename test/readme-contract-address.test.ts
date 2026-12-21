@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { isAddress } from 'viem';
-import { KITE_TESTNET_CONFIG } from '../src/types.js';
+import { KITE_MAINNET_CONFIG, KITE_TESTNET_CONFIG } from '../src/types.js';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 // Standalone 20-byte values only, so longer digests are not mistaken for addresses.
@@ -15,7 +15,10 @@ describe('README contract addresses', () => {
     }
   });
 
-  it('documents the same testnet contract as the shipped network config', () => {
-    expect(addresses).toContain(KITE_TESTNET_CONFIG.contractAddress);
-  });
+  it.each([KITE_TESTNET_CONFIG, KITE_MAINNET_CONFIG])(
+    'documents the same $name contract as the shipped network config',
+    (config) => {
+      expect(addresses).toContain(config.contractAddress);
+    }
+  );
 });

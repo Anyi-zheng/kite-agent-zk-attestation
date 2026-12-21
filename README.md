@@ -83,7 +83,7 @@ Preserve this optional marker when regenerating the bundled dependency metadata.
 
 ## 📜 Smart Contract Interface
 
-Contract deployed on Kite Testnet (`0x89c57532A1553FBe98a008fe3960098f9E7C0572`).
+Contract deployed on Kite Testnet (`0x89c57532A1553FBe98a008fe3960098f9E7C0572`) and Kite Mainnet (`0x2A1553fbe98a008fe3960098f9e7c057289C5753`).
 See [contract-interface.md](docs/contract-interface.md) for the full function,
 error and event reference.
 
@@ -160,3 +160,5 @@ state or interfere with replacement work. Fresh proofs may establish a new
 epoch sequence after a reset. These methods only affect local acceptance;
 they do not cancel verifier calls or revert any external/on-chain activity.
 Normal replay/monotonicity checks and verifier failures remain unchanged.
+
+```
