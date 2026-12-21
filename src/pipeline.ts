@@ -28,6 +28,7 @@ export interface BatchAnchorSummary {
   }>;
   /**
    * Maps each accepted agentId (lowercased) to the highest epoch accepted in this batch.
+   * A later accepted proof for the same agent with a lower epoch never lowers this value.
    * Useful for callers that need to persist or display per-agent sequence progress.
    */
   perAgentLastAcceptedEpoch: Record<string, bigint>;
