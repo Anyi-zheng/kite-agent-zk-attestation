@@ -1,4 +1,4 @@
-import { type Hex, isHex } from 'viem';
+import { type Hex } from 'viem';
 
 export interface PruningFilter {
   /** Omit to use the daemon default. An explicit null is an invalid age. */
@@ -32,6 +32,10 @@ function assertMaxAgeMs(value: number, field: string): void {
   }
 }
 
+function isWholeByteHex(value: unknown): value is string {
+  return typeof value === 'string' && /^0x(?:[0-9a-fA-F]{2})+$/.test(value);
+}
+
 function assertPruningFilter(filter: unknown): asserts filter is PruningFilter {
   if (typeof filter !== 'object' || filter === null || Array.isArray(filter)) {
     throw new TypeError('filter must be an object');
@@ -39,7 +43,7 @@ function assertPruningFilter(filter: unknown): asserts filter is PruningFilter {
 }
 
 function assertHexString(value: unknown, field: string): void {
-  if (typeof value !== 'string' || !isHex(value)) {
+  if (!isWholeByteHex(value)) {
     throw new TypeError(`${field} must be a hex string (0x...)`);
   }
 }
@@ -125,7 +129,7 @@ export class AttestationPrunerDaemon {
   }
 
   public getRecordsByAgent(agentId: Hex): readonly EpochArchiveEntry[] {
-    if (!isHex(agentId)) {
+    if (!isWholeByteHex(agentId)) {
       throw new TypeError('agentId must be a hex string (0x...)');
     }
     const target = agentId.toLowerCase();
@@ -183,7 +187,7 @@ export class AttestationPrunerDaemon {
         throw new TypeError('targetAgentIds must be an array of hex strings');
       }
       for (const id of filter.targetAgentIds) {
-        if (!isHex(id)) {
+        if (!isWholeByteHex(id)) {
           throw new Error('targetAgentIds entries must be hex strings');
         }
       }
