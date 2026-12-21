@@ -34,3 +34,15 @@ After the owner calls `setVerifier` with a deployed contract, `anchorAttestation
 uses only the new verifier. The old verifier is no longer consulted, and the
 change emits `VerifierUpdated(oldVerifier, newVerifier)`. Proofs already anchored
 stay recorded. `test-contracts/verifier.evm.mjs` covers this path.
+
+## Verifier inputs
+
+`anchorAttestation` forwards the submitted `zkProof` bytes unchanged together with
+the four public inputs, in the same order as the TypeScript relay's
+`generateVerifierPublicInputs`:
+
+`[uint256(agentId), uint256(stateHash), computationEpoch, uint256(x402ReceiptHash)]`
+
+A configured verifier must bind both the proof bytes and all four inputs. A mismatch
+in any of them must reject the anchor without writing a record or advancing the
+agent's latest epoch. `test-contracts/verifier-inputs.evm.mjs` locks this forwarding.
