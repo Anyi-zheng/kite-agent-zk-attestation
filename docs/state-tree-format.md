@@ -3,7 +3,10 @@
 The old demo fold discarded the left input of each pair. Its roots do not
 commit all actions and must not be used as integrity evidence.
 
-The corrected format accepts 32-byte action digests. Leaves are
+The corrected format accepts 32-byte action digests supplied as hex strings.
+The constructor and `insertActionLeaf` reject non-string runtime values,
+including null, undefined, numbers, booleans, arrays and objects, with an
+`Error` instead of coercing them. Leaves are
 `keccak256(0x00 || digest)` and internal nodes are
 `keccak256(0x01 || left || right)`. Order is significant. An unpaired node
 is promoted unchanged; an empty tree retains the all-zero sentinel.
