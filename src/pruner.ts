@@ -178,7 +178,7 @@ export class AttestationPrunerDaemon {
   private scanArchive(filter: Readonly<PruningFilter>, retained?: EpochArchiveEntry[]): PruningReport {
     // Read filter getters once so the validated target list is the one used for pruning.
     filter = snapshotPruningFilter(filter);
-    const maxAgeMs = filter.maxAgeMs ?? this.defaultMaxAgeMs;
+    const maxAgeMs = filter.maxAgeMs === undefined ? this.defaultMaxAgeMs : filter.maxAgeMs;
     assertMaxAgeMs(maxAgeMs, 'maxAgeMs');
     const now = Date.now();
     const thresholdEpoch = filter.retentionEpochThreshold;
