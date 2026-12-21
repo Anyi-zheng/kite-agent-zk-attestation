@@ -65,6 +65,9 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
     if (typeof value !== 'string') {
       throw new TypeError(`${field} URL must be a string`);
     }
+    if (/[\u0000-\u001F\u007F\s]/.test(value)) {
+      throw new Error(`${field} URL must not contain whitespace or control characters`);
+    }
     let url: URL;
     try {
       url = new URL(value);
