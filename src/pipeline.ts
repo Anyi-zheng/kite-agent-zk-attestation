@@ -1,6 +1,6 @@
 import { KiteZKAttestationRelay } from "./attestation.js";
-import { AgentExecutionProof, AgentExecutionProofSchema } from "./types.js";
-import { type Hex } from "viem";
+import { AgentExecutionProof, AgentExecutionProofSchema, AttestationVerificationResult } from "./types.js";
+import { zeroHash, type Hex } from "viem";
 
 export interface BatchAnchorRequest {
   proofs: readonly AgentExecutionProof[];
@@ -115,7 +115,30 @@ export class BatchAttestationPipeline {
         batchSeenEpochs.set(agentId.toLowerCase(), epoch);
       }
 
-      const res = await this.verifyAttestationProof(proof);
+      let res: AttestationVerificationResult;
+      try {
+        res = await this.verifyAttestationProof(proof);
+        if (res === null || typeof res !== "object") {
+          throw new TypeError("relay returned an invalid verification result");
+        }
+      } catch (error) {
+        summary.rejectedCount++;
+        const agentId = typeof proof?.agentId === "string" && /^0x[0-9a-fA-F]{64}$/.test(proof.agentId)
+          ? proof.agentId
+          : zeroHash;
+        const epoch = typeof proof?.computationEpoch === "bigint" ? proof.computationEpoch : 0n;
+        const detail = error instanceof Error && error.message ? error.message : "Unknown error";
+        summary.rejections.push({
+          agentId,
+          epoch,
+          reason: `Relay verification error: ${detail}`,
+        });
+
+        if (stopOnFirstRejection) {
+          break;
+        }
+        continue;
+      }
       if (res.valid) {
         summary.acceptedCount++;
         summary.anchoredDigests.push(res.attestationDigest);
