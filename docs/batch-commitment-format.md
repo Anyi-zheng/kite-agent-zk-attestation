@@ -2,7 +2,7 @@
 
 This module produces an ordered commitment to proof bytes and public inputs. It does not verify those proofs, produce a recursive SNARK, or reduce the proof bytes needed for verification.
 
-Each item digest is keccak256(abi.encode(itemDomain, agentId, stateHash, computationEpoch, x402ReceiptHash, zkProof)), with types bytes32, bytes32, bytes32, uint256, bytes32, bytes. itemDomain is keccak256 of UTF-8 kite-proof-item-v1. The batch commitment is keccak256(abi.encode(batchDomain, itemCount, itemDigests)), with types bytes32, uint256, bytes32[]. batchDomain is keccak256 of UTF-8 kite-proof-batch-v1. Order and duplicate occurrences are retained; timestamps are local metadata, not part of the public inputs.
+Each item digest is keccak256(abi.encode(itemDomain, agentId, stateHash, computationEpoch, x402ReceiptHash, zkProof)), with types bytes32, bytes32, bytes32, uint256, bytes32, bytes. itemDomain is keccak256 of UTF-8 kite-proof-item-v1. The batch commitment is keccak256(abi.encode(batchDomain, itemCount, itemDigests)), with types bytes32, uint256, bytes32[]. batchDomain is keccak256 of UTF-8 kite-proof-batch-v1. Order and duplicate occurrences are retained; timestamps are local metadata, not part of the public inputs. Changing or removing a proof's optional timestamp therefore leaves both the item digests and the batch commitment unchanged, and evaluateCompression counts only zkProof bytes.
 
 Because the fields are ABI-encoded as bytes32, bytes and uint256 values, hex digits that differ only in case encode to the same bytes and yield the same item digests and batch commitment. `evaluateCompression()` reports the same byte counts as well.
 
