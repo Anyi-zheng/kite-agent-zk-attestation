@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      # package-lock.json currently tracks an extraneous darwin-only fsevents@2.3.2
+      # entry under ganache without "optional": true, which causes plain `npm ci`
+      # to abort with EBADPLATFORM on Linux/Windows runners.
+      - name: Install dependencies from lockfile
+        run: npm ci --force
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run unit tests
+        run: npm test
+      - name: Run EVM contract tests
+        run: npm run test:contracts
+      - name: Build package
+        run: npm run build
+      - name: Run state-tree benchmark smoke check
+        run: npm run bench:state-tree
+      - name: Run pruning preview example
+        run: node examples/preview-pruning.cjs
