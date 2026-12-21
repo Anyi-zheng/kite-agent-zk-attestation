@@ -7,6 +7,8 @@ The corrected format accepts 32-byte action digests. Leaves are
 `keccak256(0x00 || digest)` and internal nodes are
 `keccak256(0x01 || left || right)`. Order is significant. An unpaired node
 is promoted unchanged; an empty tree retains the all-zero sentinel.
+Malformed action digests are rejected before insertion and leave leaves,
+root, and previously returned paths unchanged.
 
 All nonempty roots change, including single-leaf trees. Rebuild trees from
 their original ordered action digests and version any stored root metadata.
