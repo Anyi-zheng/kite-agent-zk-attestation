@@ -128,6 +128,37 @@ describe('executeWithJitterRetry', () => {
     expect(operation).toHaveBeenCalledTimes(1);
   });
 
+  it('returns a first-attempt success without consulting shouldRetry or scheduling a delay', async () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      const shouldRetry = vi.fn(() => true);
+      await expect(executeWithJitterRetry(async () => 'done', Object.freeze({
+        maxRetries: 2, baseDelayMs: 10, maxDelayMs: 100, shouldRetry,
+      }))).resolves.toBe('done');
+      expect(shouldRetry).not.toHaveBeenCalled();
+      expect(setTimeoutSpy).not.toHaveBeenCalled();
+    } finally {
+      setTimeoutSpy.mockRestore();
+    }
+  });
+
+  it('does not schedule a delay when shouldRetry rejects a retry', async () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      const failure = new Error('fatal');
+      const operation = vi.fn().mockRejectedValue(failure);
+      const shouldRetry = vi.fn().mockReturnValue(false);
+      await expect(executeWithJitterRetry(operation, Object.freeze({
+        maxRetries: 3, baseDelayMs: 10, maxDelayMs: 100, shouldRetry,
+      }))).rejects.toBe(failure);
+      expect(operation).toHaveBeenCalledTimes(1);
+      expect(shouldRetry).toHaveBeenCalledTimes(1);
+      expect(setTimeoutSpy).not.toHaveBeenCalled();
+    } finally {
+      setTimeoutSpy.mockRestore();
+    }
+  });
+
   it.each(['yes', true, 1, {}])('rejects a non-function shouldRetry (%s) before running the operation', async (shouldRetry) => {
     const operation = vi.fn().mockRejectedValue(new Error('original failure'));
     await expect(executeWithJitterRetry(operation, {
