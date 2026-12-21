@@ -72,6 +72,13 @@ before hashing because a tree rooted in a bytes32 digest cannot be deeper
 than that. The function does not establish an action index, tree size, or
 correctness of the attestation's ZK proof.
 
+## Path completeness
+
+The verifier expects the exact sibling sequence returned by `getInclusionPath`
+for the trusted root. A path with a missing step, an extra step, or a fabricated
+step for a promoted node reconstructs a different hash and returns false. The
+empty path only verifies against a single-action tree's root.
+
 ## Measuring repeated reads and appends
 
 Run `npm run bench:state-tree` to compare a tree with warmed Merkle levels
