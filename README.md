@@ -42,12 +42,14 @@ The attestation flow comprises three decoupled layers:
 ```bash
 git clone https://github.com/Anyi-zheng/kite-agent-zk-attestation.git
 cd kite-agent-zk-attestation
-npm install
+npm ci
 ```
 
 ### Build & Test
 
 ```bash
+npm run lint
+npm run typecheck
 npm run test
 npm run build
 ```
@@ -61,6 +63,21 @@ existing build untouched.
 The package includes the compiled SDK, source, contracts, docs, assets and
 examples. Keep local reports at the repository root, outside these directories.
 The package check verifies that a root `preview.json` and `.env.local` stay local.
+
+The lint command uses the project's local ESLint and the recommended JavaScript
+and TypeScript rules for `src/**/*.ts`, with warnings treated as failures.
+Development checks require Node.js 20.19+ (20.x), 22.13+ (22.x), or 24+ for
+the supported ESLint 10 toolchain. This does not change the SDK's runtime API.
+Intentionally unused compatibility parameters must start with `_`; other
+unused arguments and variables remain errors. The test suite checks valid
+TypeScript, unused variables/arguments, explicit `any`, and that compatibility
+convention against the actual configuration.
+
+The lockfile marks Ganache's bundled Darwin-only `fsevents` watcher optional,
+matching its parent's optional dependency. This permits locked installation on
+Windows and Linux without switching to floating dependency resolution; existing
+package versions and integrity values are preserved.
+Preserve this optional marker when regenerating the bundled dependency metadata.
 
 ---
 
@@ -140,3 +157,5 @@ state or interfere with replacement work. Fresh proofs may establish a new
 epoch sequence after a reset. These methods only affect local acceptance;
 they do not cancel verifier calls or revert any external/on-chain activity.
 Normal replay/monotonicity checks and verifier failures remain unchanged.
+
+```
