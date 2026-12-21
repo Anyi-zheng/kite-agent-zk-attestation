@@ -25,3 +25,12 @@ fallback to the former mock. Concurrent completions cannot move epochs back.
 digest and the epoch cache key are case-insensitive: replaying the same proof
 with only the agent ID case changed is rejected as an epoch replay, and
 `lastAcceptedEpoch` and `forgetAgent` accept either case.
+
+## Batch rejection reporting
+
+`BatchAttestationPipeline` copies each rejected relay result's `agentId` and
+`epoch` into `summary.rejections`. When a relay result omits
+`rejectionReason`, the pipeline records the fallback string
+`Unknown validation failure`, so every rejection entry still carries a reason.
+The test suite locks this fallback in
+`test/pipeline-rejection-fallback.test.ts`.
