@@ -129,9 +129,7 @@ export class AttestationPrunerDaemon {
   }
 
   public getRecordsByAgent(agentId: Hex): readonly EpochArchiveEntry[] {
-    if (!isWholeByteHex(agentId)) {
-      throw new TypeError('agentId must be a hex string (0x...)');
-    }
+    assertHexString(agentId, 'agentId');
     const target = agentId.toLowerCase();
     return this.archive
       .filter((entry) => entry.agentId.toLowerCase() === target)
