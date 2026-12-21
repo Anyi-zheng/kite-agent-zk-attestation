@@ -120,6 +120,8 @@ export class BatchAttestationPipeline {
         summary.acceptedCount++;
         summary.anchoredDigests.push(res.attestationDigest);
         // await 期间原证明对象可能已被调用方复用，归因只能使用中继实际验证的结果。
+        // Use the verified result metadata so caller getters cannot desync batch
+        // accounting from the proof the relay actually accepted.
         const key = res.agentId.toLowerCase();
         batchSeenEpochs.set(key, res.epoch);
         const previous = acceptedEpochs.get(key);
