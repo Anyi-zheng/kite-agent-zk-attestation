@@ -22,6 +22,13 @@ export type AttestationProofVerifier = (
   publicInputs: readonly [Hex, Hex, Hex, Hex]
 ) => boolean | Promise<boolean>;
 
+function formatSchemaIssues(issues: ReadonlyArray<{ path: ReadonlyArray<string | number>; message: string }>): string {
+  return issues.map(({ path, message }) => {
+    const field = path.join('.') || 'proof';
+    return message.startsWith(`${field} `) ? message : `${field}: ${message}`;
+  }).join(', ');
+}
+
 /**
  * Validates a proof at a public boundary. Every method that turns a proof into
  * digest or verifier bytes must call this first: `toHex` treats a non-bigint
@@ -31,8 +38,7 @@ export type AttestationProofVerifier = (
 function parseProofOrThrow(raw: unknown): AgentExecutionProof {
   const parseResult = AgentExecutionProofSchema.safeParse(raw);
   if (!parseResult.success) {
-    const issues = parseResult.error.issues.map((i) => i.message).join(', ');
-    throw new Error(`Invalid attestation proof: ${issues}`);
+    throw new Error(`Invalid attestation proof: ${formatSchemaIssues(parseResult.error.issues)}`);
   }
   return parseResult.data;
 }
@@ -149,10 +155,7 @@ export class KiteZKAttestationRelay {
         epoch: 0n,
         agentId: zeroHash,
         // Zod type errors such as "Required" do not say which field failed, so prefix the path.
-        rejectionReason: `Schema validation failed: ${parseResult.error.issues.map(({ path, message }) => {
-          const field = path.join('.') || 'proof';
-          return message.startsWith(`${field} `) ? message : `${field}: ${message}`;
-        }).join(', ')}`,
+        rejectionReason: `Schema validation failed: ${formatSchemaIssues(parseResult.error.issues)}`,
       };
     }
 
