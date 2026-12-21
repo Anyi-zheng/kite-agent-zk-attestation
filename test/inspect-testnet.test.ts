@@ -41,6 +41,16 @@ describe('examples/inspect-testnet', () => {
     expect(() => parseInspectArgs(['--rpc-url', 'https://user:pass@rpc.example'], NETWORKS)).toThrow(/credentials/);
   });
 
+  it('rejects unknown flags, stray positional arguments, duplicate options, and missing values', () => {
+    expect(() => parseInspectArgs(['--netwrok', 'mainnet'], NETWORKS)).toThrow(/Unknown argument "--netwrok"/);
+    expect(() => parseInspectArgs(['mainnet'], NETWORKS)).toThrow(/Unknown argument "mainnet"/);
+    expect(() => parseInspectArgs(['--help', '--bogus'], NETWORKS)).toThrow(/Unknown argument "--bogus"/);
+    expect(() => parseInspectArgs(['--network', 'testnet', '--network', 'mainnet'], NETWORKS)).toThrow(/Duplicate option "--network"/);
+    expect(() => parseInspectArgs(['--network'], NETWORKS)).toThrow(/Missing value for --network/);
+    expect(() => parseInspectArgs(['--network', '--from-block', '10'], NETWORKS)).toThrow(/Missing value for --network/);
+    expect(parseInspectArgs(['--help'], NETWORKS)).toEqual({ help: true });
+  });
+
   it('reports deployed: false cleanly when no contract bytecode exists', async () => {
     const client = {
       getBlockNumber: async () => 500n,
