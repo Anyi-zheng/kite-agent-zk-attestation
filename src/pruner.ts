@@ -11,7 +11,7 @@ export interface PruningFilter {
   /**
    * Optional whitelist of agent IDs to selectively prune or retain.
    */
-  targetAgentIds?: Hex[];
+  targetAgentIds?: readonly Hex[];
 }
 
 export interface EpochArchiveEntry {
@@ -94,7 +94,7 @@ export class AttestationPrunerDaemon {
     this.maxRetainedCapacity = maxRetainedCapacity;
   }
 
-  public recordAttestation(entry: EpochArchiveEntry): void {
+  public recordAttestation(entry: Readonly<EpochArchiveEntry>): void {
     if (typeof entry !== 'object' || entry === null) {
       throw new TypeError('entry must be an object');
     }
@@ -161,7 +161,7 @@ export class AttestationPrunerDaemon {
   /**
    * Runs GC cycle based on age, epoch boundaries, and optional agent filters
    */
-  public prune(filter: PruningFilter = {}): PruningReport {
+  public prune(filter: Readonly<PruningFilter> = {}): PruningReport {
     assertPruningFilter(filter);
     const retained: EpochArchiveEntry[] = [];
     const report = this.scanArchive(filter, retained);
@@ -170,12 +170,12 @@ export class AttestationPrunerDaemon {
   }
 
   /** Report what prune would remove from the current archive at the current time. */
-  public previewPrune(filter: PruningFilter = {}): PruningReport {
+  public previewPrune(filter: Readonly<PruningFilter> = {}): PruningReport {
     assertPruningFilter(filter);
     return this.scanArchive(filter);
   }
 
-  private scanArchive(filter: PruningFilter, retained?: EpochArchiveEntry[]): PruningReport {
+  private scanArchive(filter: Readonly<PruningFilter>, retained?: EpochArchiveEntry[]): PruningReport {
     // Read filter getters once so the validated target list is the one used for pruning.
     filter = snapshotPruningFilter(filter);
     const maxAgeMs = filter.maxAgeMs ?? this.defaultMaxAgeMs;
