@@ -8,7 +8,7 @@ Because the fields are ABI-encoded as bytes32, bytes and uint256 values, hex dig
 
 Every previous node ID and aggregate changes. Recompute identifiers from complete original proofs, version persisted metadata, and never mix these digests with the former truncated/XOR format. A digest alone cannot reconstruct a proof.
 
-Prefer commitProofs(). foldProofs() preserves the legacy object fields, but aggregatedProof and nodeId both hold this commitment and depth is zero. evaluateCompression() reports the original byte count as unchanged, ratio one and recursion depth zero. Real recursive proving requires a circuit, proving/verifying keys and an independently verified prover/verifier integration.
+Prefer commitProofs(). foldProofs() preserves the legacy object fields, but aggregatedProof and nodeId both hold this commitment and depth is zero. evaluateCompression() reports the original byte count as unchanged, ratio one and recursion depth zero. Both evaluateCompression() and foldProofs() validate every proof through the same schema and epoch bounds as commitProofs(), rejecting malformed entries instead of counting or folding them. Real recursive proving requires a circuit, proving/verifying keys and an independently verified prover/verifier integration.
 
 ## Cross-language test vector
 
