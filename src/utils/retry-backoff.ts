@@ -9,8 +9,13 @@ export interface RetryOptions {
   shouldRetry?: (err: unknown, attempt: number) => boolean;
 }
 
+/**
+ * Runs `operation`, retrying synchronous throws and rejected promises up to
+ * `maxRetries` times with jittered exponential backoff. A synchronously
+ * returned value resolves like a promise result without scheduling a retry.
+ */
 export async function executeWithJitterRetry<T>(
-  operation: () => Promise<T>,
+  operation: () => T | Promise<T>,
   options: RetryOptions = {}
 ): Promise<T> {
   const { maxRetries = 3, baseDelayMs = 200, maxDelayMs = 3000, shouldRetry } = options;
