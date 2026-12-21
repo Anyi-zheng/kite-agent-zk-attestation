@@ -73,6 +73,18 @@ describe('KiteZKAttestationRelay', () => {
 
     const shortStateHash = { ...validProof, stateHash: '0x1234' } as unknown as AgentExecutionProof;
     expect(() => relay.generateVerifierPublicInputs(shortStateHash)).toThrow('Invalid attestation proof');
+
+    const missing = { ...validProof, x402ReceiptHash: '0x99' } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(missing)).toThrow('Invalid attestation proof');
+
+    const badEpoch = { ...validProof, computationEpoch: 100 } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(badEpoch)).toThrow('Invalid attestation proof');
+  });
+
+  it('left-pads the epoch slot in verifier public inputs', () => {
+    const inputs = relay.generateVerifierPublicInputs({ ...validProof, computationEpoch: 1n });
+    expect(inputs[2]).toBe('0x' + '0'.repeat(63) + '1');
+    expect(inputs[2].length).toBe(66);
   });
 
   it('fails closed without a verifier and does not accept arbitrary payloads', async () => {
