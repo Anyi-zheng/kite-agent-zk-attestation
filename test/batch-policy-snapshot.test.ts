@@ -45,4 +45,37 @@ describe("per-invocation batch policy", () => {
     expect(summary.acceptedCount).toBe(strict ? 1 : 2);
     expect(summary.rejectedCount).toBe(strict ? 1 : 0);
   });
+
+  it("reads policy getters once and keeps their values across an asynchronous verifier", async () => {
+    let release!: (value: boolean) => void;
+    const pending = new Promise<boolean>(resolve => { release = resolve; });
+    const relay = new KiteZKAttestationRelay(KITE_TESTNET_CONFIG, () => pending);
+    let strictReads = 0;
+    let stopReads = 0;
+    let strict = false;
+    let stop = true;
+    const request = {
+      proofs: [proof, { ...proof, computationEpoch: 2n }],
+      get strictEpochOrdering() {
+        strictReads++;
+        return strict;
+      },
+      get stopOnFirstRejection() {
+        stopReads++;
+        return stop;
+      },
+    };
+    const result = new BatchAttestationPipeline(relay).processBatch(request);
+    expect(strictReads).toBe(1);
+    expect(stopReads).toBe(1);
+    strict = true;
+    stop = false;
+    release(false);
+    const summary = await result;
+    expect(summary.totalProcessed).toBe(1);
+    expect(summary.acceptedCount).toBe(0);
+    expect(summary.rejectedCount).toBe(1);
+    expect(strictReads).toBe(1);
+    expect(stopReads).toBe(1);
+  });
 });
