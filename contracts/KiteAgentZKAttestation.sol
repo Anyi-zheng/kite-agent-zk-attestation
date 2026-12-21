@@ -195,12 +195,27 @@ contract KiteAgentZKAttestation {
         if (verifierAddress.code.length == 0) revert InvalidVerifier(verifierAddress);
     }
 
-    function keppetAttestationDigest(
+    /**
+     * @notice Computes the packed attestation digest shared with the off-chain relay.
+     */
+    function computeAttestationDigest(
         bytes32 agentId,
         bytes32 stateHash,
         uint256 epoch,
         bytes32 receiptHash
     ) public pure returns (bytes32) {
         return keccak256(abi.encodePacked(agentId, stateHash, epoch, receiptHash));
+    }
+
+    /**
+     * @notice Legacy misspelled alias of computeAttestationDigest, retained for ABI compatibility.
+     */
+    function keppetAttestationDigest(
+        bytes32 agentId,
+        bytes32 stateHash,
+        uint256 epoch,
+        bytes32 receiptHash
+    ) public pure returns (bytes32) {
+        return computeAttestationDigest(agentId, stateHash, epoch, receiptHash);
     }
 }
