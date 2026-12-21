@@ -91,6 +91,8 @@ export class AttestationPrunerDaemon {
       throw new TypeError('entry must be an object');
     }
     // 接口字段可能来自 getter；校验和归档必须使用同一次读取，不能在复制时丢失或改变。
+    // Read each field once so validation and storage cannot observe different values
+    // from accessor properties or caller mutations.
     const snapshot: EpochArchiveEntry = {
       agentId: entry.agentId,
       epoch: entry.epoch,
