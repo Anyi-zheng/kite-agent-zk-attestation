@@ -11,6 +11,13 @@ reserves both values as sentinels and reverts with `EmptyAgentId` or
 `EmptyStateHash`, so accepting them locally would report a proof as valid even
 though it can never be anchored on-chain.
 
+Before validation, `verifyAttestationProof` and `computeAttestationDigest` parse
+the payload through `AgentExecutionProofSchema`. The schema copies the known
+proof fields into a fresh object and drops any unrecognized properties, so
+extra caller fields cannot change the digest or reach the verifier callback.
+The verifier receives that frozen parsed proof and the frozen four-slot public
+inputs derived from it.
+
 The injected `() => true` functions in tests are fixtures, not production
 verifiers. This proposal does not provide a Groth16 circuit or verification key.
 An application must select and audit those independently before using the API
@@ -38,3 +45,5 @@ with only the agent ID case changed is rejected as an epoch replay, and
 `Unknown validation failure`, so every rejection entry still carries a reason.
 The test suite locks this fallback in
 `test/pipeline-rejection-fallback.test.ts`.
+
+```
