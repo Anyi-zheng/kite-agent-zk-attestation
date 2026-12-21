@@ -1,8 +1,9 @@
 # Retry with jitter backoff
 
-`executeWithJitterRetry(operation, options?)` runs an asynchronous operation and
-retries rejected attempts with a randomized delay. It does not deduplicate work:
-a caller must ensure the operation is safe to run again.
+`executeWithJitterRetry(operation, options?)` runs a synchronous or
+asynchronous operation and retries thrown errors and rejected promises with a
+randomized delay. It does not deduplicate work: a caller must ensure the
+operation is safe to run again.
 
 ## Defaults
 
@@ -12,10 +13,22 @@ a caller must ensure the operation is safe to run again.
 | `baseDelayMs` | `200` | Starting delay before exponential growth |
 | `maxDelayMs` | `3000` | Upper bound on the pre-jitter delay |
 | `shouldRetry` | none | Optional predicate; returning false stops retrying and rethrows the operation error |
+| `signal` | none | Optional `AbortSignal`; cancels pending retry work and rejects with the abort reason |
 
 `maxRetries` must be a non-negative safe integer. `baseDelayMs` and `maxDelayMs`
 must be non-negative finite numbers. Invalid options are rejected before the
-operation is invoked.
+operation is invoked. A synchronous return value resolves like a promise
+result without scheduling a timer, while a synchronous throw is retried the
+same way as a rejected promise.
+
+## Cancellation
+
+When `signal` is provided, an already-aborted signal rejects with the abort
+reason before the operation runs. Aborting after a failed attempt or during
+the backoff delay clears any pending timer and rejects with the abort reason
+instead of retrying. An operation already in progress is not cancelled; if it
+eventually succeeds, its result is returned even if the signal aborted while
+it was running.
 
 ## Attempt and delay calculation
 
