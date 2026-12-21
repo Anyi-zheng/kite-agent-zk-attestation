@@ -38,13 +38,16 @@ export interface BatchAnchorSummary {
  * Pipeline processor for high-frequency agent swarm attestations
  */
 export class BatchAttestationPipeline {
-  private relay: KiteZKAttestationRelay;
+  private readonly verifyAttestationProof: KiteZKAttestationRelay["verifyAttestationProof"];
 
   constructor(relay: KiteZKAttestationRelay) {
-    if (typeof relay?.verifyAttestationProof !== "function") {
+    const verifyAttestationProof = relay?.verifyAttestationProof;
+    if (typeof verifyAttestationProof !== "function") {
       throw new TypeError("relay must provide a verifyAttestationProof function");
     }
-    this.relay = relay;
+    // Capture and bind the checked method once so replacing or shadowing the relay
+    // property after construction cannot bypass validation or swap verifiers mid-batch.
+    this.verifyAttestationProof = verifyAttestationProof.bind(relay);
   }
 
   public async processBatch(request: BatchAnchorRequest): Promise<BatchAnchorSummary> {
@@ -111,7 +114,7 @@ export class BatchAttestationPipeline {
         batchSeenEpochs.set(agentId.toLowerCase(), epoch);
       }
 
-      const res = await this.relay.verifyAttestationProof(proof);
+      const res = await this.verifyAttestationProof(proof);
       if (res.valid) {
         summary.acceptedCount++;
         summary.anchoredDigests.push(res.attestationDigest);
