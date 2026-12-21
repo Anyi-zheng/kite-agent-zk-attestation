@@ -188,4 +188,14 @@ describe('verifyInclusionPath', () => {
     expect(verifyInclusionPath(leaves[0], maximum, root)).toBe(false);
     expect(read).toBe(true);
   });
+
+  it('rejects malformed leaves, roots and non-array paths without throwing', () => {
+    for (const bad of [null, undefined, 42, {}, 'not-hex', '0x' + 'zz'.repeat(32)]) {
+      expect(verifyInclusionPath(bad as never, path, root)).toBe(false);
+      expect(verifyInclusionPath(leaves[0], path, bad as never)).toBe(false);
+    }
+    for (const badPath of [null, undefined, 42, {}, 'not-an-array']) {
+      expect(verifyInclusionPath(leaves[0], badPath as never, root)).toBe(false);
+    }
+  });
 });
