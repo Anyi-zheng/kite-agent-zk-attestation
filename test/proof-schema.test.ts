@@ -12,6 +12,8 @@ const base = {
 
 const validProof = { ...base, zkProof: '0x12ab' };
 
+const zeroSentinelMessage = (field: 'agentId' | 'stateHash') => `${field} must not be the zero sentinel`;
+
 describe('AgentExecutionProofSchema timestamp', () => {
   it('accepts a positive safe integer', () => {
     expect(AgentExecutionProofSchema.safeParse({ ...validProof, timestamp: 1_700_000_000_000 }).success).toBe(true);
@@ -54,7 +56,7 @@ describe('AgentExecutionProofSchema zero sentinels', () => {
     const result = AgentExecutionProofSchema.safeParse({ ...validProof, [field]: zeroHash });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe(`${field} must not be the zero sentinel`);
+      expect(result.error.issues[0].message).toBe(zeroSentinelMessage(field));
     }
   });
 
@@ -67,7 +69,7 @@ describe('AgentExecutionProofSchema zero sentinels', () => {
     field => {
       const relay = new KiteZKAttestationRelay(undefined, () => true);
       expect(() => relay.computeAttestationDigest({ ...validProof, [field]: zeroHash }))
-        .toThrow(`${field} must not be the zero sentinel`);
+        .toThrow(zeroSentinelMessage(field));
     }
   );
 
@@ -77,7 +79,7 @@ describe('AgentExecutionProofSchema zero sentinels', () => {
     for (const field of ['agentId', 'stateHash'] as const) {
       const result = await relay.verifyAttestationProof({ ...validProof, [field]: zeroHash });
       expect(result.valid).toBe(false);
-      expect(result.rejectionReason).toContain(`${field} must not be the zero sentinel`);
+      expect(result.rejectionReason).toContain(zeroSentinelMessage(field));
       expect(result.attestationDigest).toBe(zeroHash);
     }
     expect(calls).toBe(0);
