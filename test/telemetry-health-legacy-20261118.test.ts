@@ -42,4 +42,11 @@ describe('legacy telemetry session health (20261118)', () => {
       expect(validateSessionHealth(input as never)).toBe(false);
     }
   );
+
+  it('rejects arrays masquerading as heartbeat or metrics objects', () => {
+    const arrayHeartbeat = Object.assign([], { metrics: healthy().metrics });
+    const arrayMetrics = Object.assign([], healthy().metrics);
+    expect(validateSessionHealth(arrayHeartbeat as never)).toBe(false);
+    expect(validateSessionHealth({ ...healthy(), metrics: arrayMetrics } as never)).toBe(false);
+  });
 });
