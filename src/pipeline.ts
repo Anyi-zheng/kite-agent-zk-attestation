@@ -90,7 +90,17 @@ export class BatchAttestationPipeline {
       // Strict in-batch monotonicity check. Only a schema-valid proof may establish
       // the sequence; malformed entries fall through to the relay, which rejects them
       // with a schema reason instead of letting them suppress later valid proofs.
-      const parsedProof = strictEpochOrdering ? AgentExecutionProofSchema.safeParse(proof) : undefined;
+      // A proof with a throwing accessor or revoked proxy cannot establish a baseline
+      // either: safeParse may throw, and the item must still reach the relay so the
+      // batch records a rejection instead of aborting.
+      let parsedProof: ReturnType<typeof AgentExecutionProofSchema.safeParse> | undefined;
+      if (strictEpochOrdering) {
+        try {
+          parsedProof = AgentExecutionProofSchema.safeParse(proof);
+        } catch {
+          parsedProof = undefined;
+        }
+      }
       if (parsedProof?.success) {
         const agentId = parsedProof.data.agentId as Hex;
         const epoch = parsedProof.data.computationEpoch;
