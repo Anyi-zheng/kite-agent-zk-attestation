@@ -41,6 +41,7 @@ describe('legacy telemetry session health (20261122/20261123)', () => {
     expect(validate(heartbeat(Number.POSITIVE_INFINITY, 4))).toBe(false);
     expect(validate(heartbeat(95, Number.NaN))).toBe(false);
     expect(validate(heartbeat(95, Number.POSITIVE_INFINITY))).toBe(false);
+    expect(validate(heartbeat(95, 1.5))).toBe(false);
   });
 
   it.each([
