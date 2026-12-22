@@ -161,6 +161,12 @@ export class AttestationPrunerDaemon {
     if (thresholdEpoch !== undefined && (typeof thresholdEpoch !== 'bigint' || thresholdEpoch < 0n)) {
       throw new RangeError('retentionEpochThreshold must be a non-negative bigint');
     }
+    // Snapshot the whitelist entries once so validation and pruning read the same values.
+    filter = {
+      maxAgeMs,
+      retentionEpochThreshold: thresholdEpoch,
+      targetAgentIds: snapshotTargetAgentIds(filter.targetAgentIds),
+    };
     if (filter.targetAgentIds !== undefined) {
       // An empty string is iterable and falsy: it would pass the entry check below and
       // then drop the whitelist, widening the prune to every agent.
@@ -200,4 +206,18 @@ export class AttestationPrunerDaemon {
       prunedEpochs,
     };
   }
+}
+
+function snapshotTargetAgentIds(targetAgentIds: readonly Hex[] | undefined): Hex[] | undefined {
+  if (targetAgentIds === undefined) return undefined;
+  if (!Array.isArray(targetAgentIds)) {
+    throw new TypeError('targetAgentIds must be an array of hex strings');
+  }
+  // Read the length and each entry once so validation and pruning see the same values.
+  const length = targetAgentIds.length;
+  const snapshot = new Array<Hex>(length);
+  for (let i = 0; i < length; i++) {
+    snapshot[i] = targetAgentIds[i];
+  }
+  return snapshot;
 }
