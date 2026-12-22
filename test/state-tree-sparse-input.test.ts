@@ -45,4 +45,23 @@ describe('initial action leaf ingestion', () => {
     expect(tree.getLeafCount()).toBe(1);
     expect(verifyInclusionPath(a, tree.getInclusionPath(0), tree.getRoot())).toBe(true);
   });
+
+  it('rejects sparse input with valid leaves around a missing index without mutating it', () => {
+    const leaves = new Array<Hex>(4);
+    leaves[0] = a;
+    leaves[2] = b;
+    expect(() => new AgentStateTree(leaves)).toThrow(invalidLeaf);
+    expect(leaves).toHaveLength(4);
+    expect(leaves[0]).toBe(a);
+    expect(leaves[2]).toBe(b);
+    expect(Object.hasOwn(leaves, 1)).toBe(false);
+    expect(Object.hasOwn(leaves, 3)).toBe(false);
+  });
+
+  it('rejects a trailing hole even when earlier positions are dense', () => {
+    const leaves = new Array<Hex>(3);
+    leaves[0] = a;
+    leaves[1] = b;
+    expect(() => new AgentStateTree(leaves)).toThrow(invalidLeaf);
+  });
 });

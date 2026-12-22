@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { type Hex } from 'viem';
-import { AgentStateTree, verifyInclusionPath } from '../src/state-tree.js';
+import { AgentStateTree, verifyInclusionPath, type MerkleStep } from '../src/state-tree.js';
 
 const leaf = (byte: string): Hex => ('0x' + byte.repeat(32)) as Hex;
 
@@ -51,5 +51,30 @@ describe('inclusion path completeness', () => {
     expect(verifyInclusionPath(leaves[2], promotedPath, root)).toBe(true);
     expect(verifyInclusionPath(leaves[2], [{ hash: leaf('dd'), position: 'right' }, ...promotedPath], root)).toBe(false);
     expect(verifyInclusionPath(leaves[2], [{ hash: leaf('dd'), position: 'left' }, ...promotedPath], root)).toBe(false);
+  });
+
+  it('rejects a missing or side-flipped step at every level across widths 2..9', () => {
+    for (let count = 2; count <= 9; count++) {
+      const leaves = Array.from({ length: count }, (_, index) =>
+        leaf((0x10 + index).toString(16).padStart(2, '0')));
+      const tree = new AgentStateTree(leaves);
+      const root = tree.getRoot();
+
+      for (let index = 0; index < leaves.length; index++) {
+        const path = tree.getInclusionPath(index);
+        expect(verifyInclusionPath(leaves[index], path, root)).toBe(true);
+        for (let stepIndex = 0; stepIndex < path.length; stepIndex++) {
+          expect(verifyInclusionPath(
+            leaves[index],
+            path.filter((_, position) => position !== stepIndex),
+            root
+          )).toBe(false);
+          const flipped: MerkleStep[] = path.map((step, position) => position === stepIndex
+            ? { hash: step.hash, position: step.position === 'left' ? 'right' : 'left' }
+            : { hash: step.hash, position: step.position });
+          expect(verifyInclusionPath(leaves[index], flipped, root)).toBe(false);
+        }
+      }
+    }
   });
 });
