@@ -68,6 +68,25 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
   }
 }
 
+function hasControlCharacter(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1F || (code >= 0x7F && code <= 0x9F)) return true;
+  }
+  return false;
+}
+
+function validateEndpointCharacters(config: KiteNetworkConfig): void {
+  if (hasControlCharacter(config.name)) {
+    throw new Error('Network name must not contain control characters');
+  }
+  for (const [field, value] of [['RPC', config.rpcUrl], ['Facilitator', config.facilitatorUrl]] as const) {
+    if (hasControlCharacter(value) || /\s/.test(value)) {
+      throw new Error(`${field} URL must not contain whitespace or control characters`);
+    }
+  }
+}
+
 export class KiteZKAttestationRelay {
   private config: KiteNetworkConfig;
   private knownEpochs: Map<string, bigint> = new Map();
@@ -93,6 +112,7 @@ export class KiteZKAttestationRelay {
       facilitatorUrl: config.facilitatorUrl,
     };
     validateNetworkConfig(configSnapshot);
+    validateEndpointCharacters(configSnapshot);
     this.config = configSnapshot;
   }
 
