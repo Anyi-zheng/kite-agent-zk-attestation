@@ -43,4 +43,9 @@ describe('validateSessionHealth in the 20261218 telemetry module', () => {
     expect(validateSessionHealth(heartbeat(Number.POSITIVE_INFINITY, 4))).toBe(false);
     expect(validateSessionHealth(heartbeat(95, Number.POSITIVE_INFINITY))).toBe(false);
   });
+
+  it('rejects fractional activeChannels values', () => {
+    expect(validateSessionHealth(heartbeat(95, 1.5))).toBe(false);
+    expect(validateSessionHealth(heartbeat(95, 0.5))).toBe(false);
+  });
 });
