@@ -69,4 +69,17 @@ describe('verifyInclusionPathAtIndex', () => {
       expect(verifyInclusionPathAtIndex(actions[0], JSON.parse(raw), root, 0, 2)).toBe(false);
     }
   });
+
+  it('normalizes hex casing for the action, sibling hashes, root and claimed index', () => {
+    const upper = (digest: Hex): Hex => ('0x' + digest.slice(2).toUpperCase()) as Hex;
+    const leaves = ['11', '22', '33', '44'].map((byte) => ('0x' + byte.repeat(32)) as Hex);
+    const tree = new AgentStateTree(leaves);
+    const root = tree.getRoot();
+    const path = tree.getInclusionPath(1).map((step) => ({ ...step, hash: upper(step.hash) }));
+
+    expect(verifyInclusionPathAtIndex(upper(leaves[1]), path, upper(root), 1, leaves.length)).toBe(true);
+    expect(verifyInclusionPathAtIndex(upper(leaves[1]), path, upper(root), 2, leaves.length)).toBe(false);
+    expect(verifyInclusionPathAtIndex(upper(leaves[2]), path, upper(root), 1, leaves.length)).toBe(false);
+    expect(verifyInclusionPathAtIndex(upper(leaves[1]), path, upper(leaves[0]), 1, leaves.length)).toBe(false);
+  });
 });
