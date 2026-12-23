@@ -70,4 +70,34 @@ describe('execution proof JSON codec', () => {
     const { stateHash: _removed, ...missingStateHash } = serialized;
     expect(() => deserializeAgentExecutionProof(missingStateHash)).toThrow();
   });
+
+  it('reports unreadable proof fields with the domain error instead of accessor errors', () => {
+    const expected = 'Invalid attestation proof: proof fields could not be read';
+    const throwingProof = { ...proof };
+    Object.defineProperty(throwingProof, 'zkProof', {
+      enumerable: true,
+      get() {
+        throw new Error('unreadable payload');
+      },
+    });
+    const { proxy, revoke } = Proxy.revocable({ ...proof }, {});
+    revoke();
+
+    for (const candidate of [throwingProof, proxy]) {
+      expect(() => serializeAgentExecutionProof(candidate)).toThrow(expected);
+    }
+
+    const serialized = serializeAgentExecutionProof(proof);
+    const throwingSerialized: Record<string, unknown> = { ...serialized };
+    Object.defineProperty(throwingSerialized, 'agentId', {
+      enumerable: true,
+      get() {
+        throw new Error('unreadable agentId');
+      },
+    });
+    for (const candidate of [throwingSerialized, proxy]) {
+      expect(() => deserializeAgentExecutionProof(candidate)).toThrow(expected);
+    }
+  });
+
 });
