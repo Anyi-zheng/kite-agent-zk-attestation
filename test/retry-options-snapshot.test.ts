@@ -69,4 +69,21 @@ describe('executeWithJitterRetry options snapshot', () => {
     expect(attempts).toBe(3);
     expect(reads).toEqual({ maxRetries: 1, baseDelayMs: 1, maxDelayMs: 1, shouldRetry: 1 });
   });
+
+  it('runs once with no scheduled delays when options are omitted', async () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      let attempts = 0;
+      const result = await executeWithJitterRetry(async () => {
+        attempts++;
+        return 'ok';
+      });
+
+      expect(result).toBe('ok');
+      expect(attempts).toBe(1);
+      expect(setTimeoutSpy).not.toHaveBeenCalled();
+    } finally {
+      setTimeoutSpy.mockRestore();
+    }
+  });
 });
