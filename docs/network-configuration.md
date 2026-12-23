@@ -16,14 +16,16 @@ returns a fresh copy that callers may edit without retargeting the relay.
 
 A relay config is rejected unless all of these hold:
 
-- `name` is a non-empty string after trimming.
+- `name` is a non-empty string after trimming and must not contain control
+  characters (U+0000–U+001F or U+007F–U+009F).
 - `chainId` is a positive safe integer.
 - `contractAddress` is a valid 20-byte address in strict EIP-55 form and is not
   the zero address. All-lowercase and all-uppercase addresses are accepted, while
   mixed-case addresses must carry a valid checksum.
 - `rpcUrl` and `facilitatorUrl` are absolute `http:` or `https:` URLs that do not
-  contain embedded credentials.
+  contain embedded credentials and must not contain whitespace or control
+  characters.
 
-Tests in `test/network-config.test.ts` exercise these validation rules, and
+Tests in `test/network-config*.test.ts` exercise these validation rules, and
 `test/network-config-docs.test.ts` keeps the values in this table aligned with
 the shipped defaults.

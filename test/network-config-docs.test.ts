@@ -37,4 +37,11 @@ describe('network configuration documentation', () => {
       expect(doc).toContain(config.facilitatorUrl);
     }
   );
+
+  it('documents the character restrictions enforced on names and endpoint URLs', () => {
+    expect(doc).toContain(
+      '`name` is a non-empty string after trimming and must not contain control'
+    );
+    expect(doc).toContain('must not contain whitespace or control');
+  });
 });
