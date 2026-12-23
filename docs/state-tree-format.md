@@ -29,7 +29,10 @@ const matches = verifyInclusionPathAtIndex(
 
 The indexed check requires a positive safe integer count and a safe integer
 index in range. It checks the side of each sibling and rejects missing or
-extra steps. In a five-action tree, index 4 advances twice without a sibling
+extra steps. An untrusted disclosure whose step index, `position`, or `hash`
+access throws (including a revoked proxy) is treated as malformed and returns
+`false` instead of propagating the exception. In a five-action tree, index 4
+advances twice without a sibling
 and then needs one left sibling. Index 2 of a three-action tree also needs
 just one left sibling. The path alone cannot tell the reader which count
 to trust.

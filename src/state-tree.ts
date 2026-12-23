@@ -48,22 +48,28 @@ export function verifyInclusionPathAtIndex(
   index: number,
   leafCount: number
 ): boolean {
-  if (!Array.isArray(path) || !Number.isSafeInteger(leafCount) || leafCount < 1 ||
-      !Number.isSafeInteger(index) || index < 0 || index >= leafCount) return false;
+  try {
+    if (!Array.isArray(path) || !Number.isSafeInteger(leafCount) || leafCount < 1 ||
+        !Number.isSafeInteger(index) || index < 0 || index >= leafCount) return false;
 
-  // Only real siblings consume steps. A final unpaired node advances unchanged.
-  const checked: MerkleStep[] = [];
-  for (let width = leafCount; width > 1; width = Math.ceil(width / 2)) {
-    const isRight = index % 2 === 1;
-    if (isRight || index + 1 < width) {
-      const position = isRight ? 'left' : 'right';
-      const step = path[checked.length];
-      if (step?.position !== position) return false;
-      checked.push({ position, hash: step.hash });
+    // Only real siblings consume steps. A final unpaired node advances unchanged.
+    const checked: MerkleStep[] = [];
+    for (let width = leafCount; width > 1; width = Math.ceil(width / 2)) {
+      const isRight = index % 2 === 1;
+      if (isRight || index + 1 < width) {
+        const position = isRight ? 'left' : 'right';
+        const step = path[checked.length];
+        if (step?.position !== position) return false;
+        checked.push({ position, hash: step.hash });
+      }
+      index = Math.floor(index / 2);
     }
-    index = Math.floor(index / 2);
+    return checked.length === path.length && verifyInclusionPath(action, checked, root);
+  } catch {
+    // A disclosure with throwing accessors or a revoked proxy is malformed input,
+    // not an exception callers of this boolean verifier should handle.
+    return false;
   }
-  return checked.length === path.length && verifyInclusionPath(action, checked, root);
 }
 
 /**
