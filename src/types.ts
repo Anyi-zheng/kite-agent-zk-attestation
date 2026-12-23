@@ -19,6 +19,8 @@ export const AgentExecutionProofSchema = z.object({
       message: 'stateHash must not be the zero sentinel',
     }),
   computationEpoch: z.bigint().min(1n).max(2n ** 256n - 1n),
+  // The registry reserves zero sentinels only for agentId and stateHash;
+  // a zero x402ReceiptHash is valid and must remain schema-valid here.
   x402ReceiptHash: z.string().refine((val): val is Hex => isHex(val) && val.length === 66, {
     message: 'x402ReceiptHash must be a 32-byte hex string (0x...)',
   }),
