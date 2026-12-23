@@ -8,7 +8,9 @@ keccak256(abi.encodePacked(agentId, stateHash, computationEpoch, x402ReceiptHash
 
 with ABI types `bytes32`, `bytes32`, `uint256`, `bytes32`. All four values are
 fixed-width, so packed encoding is unambiguous. The on-chain
-`keppetAttestationDigest` helper uses the same encoding.
+`computeAttestationDigest` helper uses the same encoding. Its historical
+misspelled alias `keppetAttestationDigest` remains available for ABI
+compatibility and delegates to the same implementation.
 
 `zkProof` and `timestamp` are not part of the digest. `timestamp` is local
 metadata, and the proof payload is verified separately before an epoch is
