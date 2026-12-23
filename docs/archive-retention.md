@@ -22,6 +22,11 @@ with the smallest `anchoredTimestamp`. If several entries share that timestamp,
 the earliest inserted one is evicted first. A newly recorded entry that is
 older than every retained entry is evicted immediately.
 
+`getTrackedAgents()` lists the distinct `agentId` values currently present in
+the archive. IDs are lowercased and sorted, and the returned array is a fresh
+snapshot, so mutating it does not affect the archive. Pruning or capacity
+eviction removes an agent from this list once it has no records left.
+
 ## Pruning filters
 
 - `maxAgeMs` overrides the constructor default. It must be a non-negative
