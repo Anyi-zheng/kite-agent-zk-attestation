@@ -130,6 +130,21 @@ test('attestation submission is bound to the registered agent operator', async t
       assert.equal(receipt.status, 'success');
       assert.equal((await storedAttestor(agentId)).toLowerCase(), owner.toLowerCase());
     });
+
+    await t.test('rejects operator registration for the reserved zero agent ID', async () => {
+      const zeroAgent = '0x' + '00'.repeat(32);
+      const data = encodeFunctionData({
+        abi: registry.abi,
+        functionName: 'setAgentOperator',
+        args: [zeroAgent, operator],
+      });
+      const expectedEmptyAgentId = toFunctionSelector('EmptyAgentId()');
+      await assert.rejects(
+        provider.request({ method: 'eth_call', params: [{ from: owner, to: registry.address, data }, 'latest'] }),
+        error => error.data === expectedEmptyAgentId
+      );
+      assert.equal(await registry.read.agentOperator([zeroAgent]), zeroAddress);
+    });
   } finally {
     await provider.disconnect();
   }
