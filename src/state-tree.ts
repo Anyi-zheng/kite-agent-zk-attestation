@@ -76,7 +76,9 @@ export class AgentStateTree {
   constructor(initialLeaves: Hex[] = []) {
     const leaves: Hex[] = [];
     // 每个位置只读取一次并立即校验，再保存同一值；既不跳过稀疏槽位，也不重读 getter。
-    for (const leaf of initialLeaves) {
+    const count = initialLeaves.length;
+    for (let i = 0; i < count; i++) {
+      const leaf = initialLeaves[i];
       this.validateLeaf(leaf);
       leaves.push(leaf);
     }
