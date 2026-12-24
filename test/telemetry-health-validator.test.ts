@@ -5,6 +5,11 @@ import {
   type ActiveSessionHeartbeat,
 } from '../src/modules/active_telemetry_20261215_143950.js';
 
+function expectRejectedWithoutThrowing(heartbeat: unknown): void {
+  expect(() => validateSessionHealth(heartbeat as never)).not.toThrow();
+  expect(validateSessionHealth(heartbeat as never)).toBe(false);
+}
+
 describe('validateSessionHealth', () => {
   it('accepts the generated healthy heartbeat', () => {
     expect(validateSessionHealth(recordActiveSession())).toBe(true);
@@ -15,6 +20,7 @@ describe('validateSessionHealth', () => {
     ['no active channels', { metrics: { healthScore: 99.8, latencyMs: 50, activeChannels: 0 } }],
     ['non-integer channel count', { metrics: { healthScore: 99.8, latencyMs: 50, activeChannels: 4.5 } }],
     ['NaN health score', { metrics: { healthScore: Number.NaN, latencyMs: 50, activeChannels: 4 } }],
+    ['negative latency', { metrics: { healthScore: 99.8, latencyMs: -1, activeChannels: 4 } }],
   ])('rejects %s', (_label, heartbeat) => {
     expect(validateSessionHealth(heartbeat as ActiveSessionHeartbeat)).toBe(false);
   });
@@ -26,7 +32,6 @@ describe('validateSessionHealth', () => {
     ['missing metrics', { metrics: null }],
     ['string metrics', { metrics: { healthScore: '99.8', latencyMs: 50, activeChannels: '4' } }],
   ])('returns false without throwing for %s', (_label, heartbeat) => {
-    expect(() => validateSessionHealth(heartbeat as never)).not.toThrow();
-    expect(validateSessionHealth(heartbeat as never)).toBe(false);
+    expectRejectedWithoutThrowing(heartbeat);
   });
 });
