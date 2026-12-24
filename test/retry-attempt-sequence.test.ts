@@ -33,4 +33,29 @@ describe('executeWithJitterRetry attempt sequence', () => {
     expect(operation).toHaveBeenCalledTimes(2);
     expect(attempts).toEqual([1, 2]);
   });
+
+  it.each([
+    ['string "true"', 'true'],
+    ['number 1', 1],
+    ['plain object', { retry: true }],
+  ])('stops before a second attempt when shouldRetry returns %s', async (_label, result) => {
+    const failure = { reason: 'down' };
+    const operation = vi.fn(async () => {
+      throw failure;
+    });
+    const seenAttempts: number[] = [];
+
+    await expect(executeWithJitterRetry(operation, {
+      maxRetries: 3,
+      baseDelayMs: 0,
+      maxDelayMs: 0,
+      shouldRetry: (_error, attempt) => {
+        seenAttempts.push(attempt);
+        return result as never;
+      },
+    })).rejects.toBe(failure);
+
+    expect(operation).toHaveBeenCalledTimes(1);
+    expect(seenAttempts).toEqual([1]);
+  });
 });

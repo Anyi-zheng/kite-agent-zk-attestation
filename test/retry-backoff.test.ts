@@ -59,6 +59,18 @@ describe('executeWithJitterRetry', () => {
     expect(operation).toHaveBeenCalledTimes(1);
   });
 
+  it('awaits a predicate resolving to a truthy non-boolean and stops retrying', async () => {
+    const failure = new Error('original failure');
+    const operation = vi.fn().mockRejectedValue(failure);
+    const shouldRetry = vi.fn(async () => 'true' as never);
+
+    await expect(executeWithJitterRetry(operation, {
+      maxRetries: 3, baseDelayMs: 0, maxDelayMs: 0, shouldRetry,
+    })).rejects.toBe(failure);
+    expect(operation).toHaveBeenCalledTimes(1);
+    expect(shouldRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('rethrows the operation error when an async shouldRetry predicate rejects', async () => {
     const failure = new Error('operation failed');
     const operation = vi.fn().mockRejectedValue(failure);
