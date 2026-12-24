@@ -4,6 +4,20 @@ import { type Hex } from 'viem';
 import { concatHex, keccak256 } from 'viem';
 
 describe('AgentStateTree', () => {
+  it('reads original action digests by disclosure index, including after append', () => {
+    const leaves = ['aa', 'bb', 'cc'].map(x => ('0x' + x.repeat(32)) as Hex);
+    const tree = new AgentStateTree(leaves.slice(0, 2));
+    expect(() => tree.getLeaf(2)).toThrow(RangeError);
+    tree.insertActionLeaf(leaves[2]);
+    leaves.forEach((leaf, index) => {
+      expect(tree.getLeaf(index)).toBe(leaf);
+      expect(verifyInclusionPath(tree.getLeaf(index), tree.getInclusionPath(index), tree.getRoot())).toBe(true);
+    });
+    for (const index of [-1, 0.5, NaN, Infinity, 3]) {
+      expect(() => tree.getLeaf(index)).toThrow(RangeError);
+    }
+  });
+
   it('returns zero root for empty tree', () => {
     const tree = new AgentStateTree();
     expect(tree.getRoot()).toBe('0x0000000000000000000000000000000000000000000000000000000000000000');
@@ -153,5 +167,35 @@ describe('verifyInclusionPath', () => {
     }
     expect(verifyInclusionPath('0x01', path, root)).toBe(false);
     expect(verifyInclusionPath(leaves[0], path, '0x')).toBe(false);
+  });
+
+  it('rejects a path deeper than a bytes32 Merkle tree without reading its steps', () => {
+    const step = { hash: leaves[0], position: 'right' as const };
+    const oversized = Array.from({ length: 257 }, () => step);
+    let read = false;
+    Object.defineProperty(oversized, 256, { get: () => { read = true; return step; } });
+
+    expect(verifyInclusionPath(leaves[0], oversized, root)).toBe(false);
+    expect(read).toBe(false);
+  });
+
+  it('still reads a path at the maximum supported Merkle depth', () => {
+    const step = { hash: leaves[0], position: 'right' as const };
+    const maximum = Array.from({ length: 256 }, () => step);
+    let read = false;
+    Object.defineProperty(maximum, 255, { get: () => { read = true; return step; } });
+
+    expect(verifyInclusionPath(leaves[0], maximum, root)).toBe(false);
+    expect(read).toBe(true);
+  });
+
+  it('rejects malformed leaves, roots and non-array paths without throwing', () => {
+    for (const bad of [null, undefined, 42, {}, 'not-hex', '0x' + 'zz'.repeat(32)]) {
+      expect(verifyInclusionPath(bad as never, path, root)).toBe(false);
+      expect(verifyInclusionPath(leaves[0], path, bad as never)).toBe(false);
+    }
+    for (const badPath of [null, undefined, 42, {}, 'not-an-array']) {
+      expect(verifyInclusionPath(leaves[0], badPath as never, root)).toBe(false);
+    }
   });
 });

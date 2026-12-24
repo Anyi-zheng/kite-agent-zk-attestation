@@ -4,13 +4,16 @@
   "description": "Zero-Knowledge verifiable agent state attestation protocol & x402 payment proof relayer on Kite Chain",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": ["dist", "src", "contracts", "docs", "assets", "examples"],
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
+    "test:package": "node scripts/check-package.mjs",
     "bench:state-tree": "npm run build && node bench/state-tree.mjs",
     "test": "vitest run",
-    "lint": "eslint src/ --ext .ts",
+    "lint": "eslint src/ --ext .ts --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test:contracts": "node --test test-contracts/*.evm.mjs"
+    "test:contracts": "node scripts/run-contract-tests.mjs"
   },
   "keywords": [
     "kiteai",
@@ -29,10 +32,13 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.14.9",
+    "eslint": "^10.16.0",
     "ganache": "^7.9.2",
     "solc": "^0.8.24",
     "typescript": "^5.5.2",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^1.6.0"
   }
 }

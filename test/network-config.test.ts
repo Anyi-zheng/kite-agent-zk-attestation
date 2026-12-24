@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { getAddress, isAddress } from 'viem';
 import { KiteZKAttestationRelay } from '../src/attestation.js';
 import { KITE_MAINNET_CONFIG, KITE_TESTNET_CONFIG } from '../src/types.js';
-import { KiteZKAttestationRelay } from '../src/attestation.js';
 
 describe('Kite network configs', () => {
   it.each([KITE_TESTNET_CONFIG, KITE_MAINNET_CONFIG])('$name contract address is EIP-55 checksummed', (config) => {

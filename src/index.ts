@@ -5,4 +5,5 @@ export * from './pipeline.js';
 export * from './optimizer.js';
 export * from './pruner.js';
 export * from './utils/retry-backoff.js';
+export * from './utils/proof-json.js';
 

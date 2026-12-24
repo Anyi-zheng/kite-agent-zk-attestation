@@ -51,4 +51,57 @@ describe('AttestationPrunerDaemon.recordAttestation validation', () => {
   it('rejects a non-object entry', () => {
     expect(() => new AttestationPrunerDaemon().recordAttestation(null as never)).toThrow(TypeError);
   });
+
+  it('snapshots entry fields once so accessors cannot pass validation and then store different values', () => {
+    const daemon = new AttestationPrunerDaemon();
+    const timestamp = Date.now();
+    let agentReads = 0;
+    let epochReads = 0;
+    let timestampReads = 0;
+    const entry = {
+      get agentId(): Hex {
+        agentReads++;
+        return agentReads === 1 ? agent : ('not-hex' as Hex);
+      },
+      get epoch(): bigint {
+        epochReads++;
+        return epochReads <= 2 ? 1n : 0n;
+      },
+      get anchoredTimestamp(): number {
+        timestampReads++;
+        return timestampReads === 1 ? timestamp : 0;
+      },
+      get attestationDigest(): Hex {
+        return digest;
+      },
+    };
+
+    daemon.recordAttestation(entry as never);
+
+    expect(agentReads).toBe(1);
+    expect(epochReads).toBe(1);
+    expect(timestampReads).toBe(1);
+    expect(daemon.getRecords()).toEqual([
+      { agentId: agent, epoch: 1n, anchoredTimestamp: timestamp, attestationDigest: digest },
+    ]);
+  });
+});
+
+describe('AttestationPrunerDaemon targetAgentIds validation', () => {
+  it.each([
+    ['an empty string', ''],
+    ['a single agent ID string', agent],
+    ['null', null],
+    ['a Set', new Set([agent])],
+  ])('rejects %s without pruning or previewing', (_label, targetAgentIds) => {
+    const daemon = new AttestationPrunerDaemon(1000);
+    daemon.recordAttestation({ agentId: agent, epoch: 1n, anchoredTimestamp: 1, attestationDigest: digest });
+    const filter = { targetAgentIds } as never;
+
+    for (const run of [() => daemon.prune(filter), () => daemon.previewPrune(filter)]) {
+      expect(run).toThrow(TypeError);
+      expect(run).toThrow('targetAgentIds must be an array of hex strings');
+    }
+    expect(daemon.getRecordCount()).toBe(1);
+  });
 });

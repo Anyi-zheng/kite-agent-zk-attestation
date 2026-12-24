@@ -140,6 +140,40 @@ describe('AttestationPrunerDaemon', () => {
     expect(records[0].epoch).toBe(1n);
   });
 
+  it('rejects a malformed agentId on getRecordsByAgent', () => {
+    for (const bad of ['not-hex', '', undefined, 42]) {
+      expect(() => daemon.getRecordsByAgent(bad as unknown as Hex)).toThrow(TypeError);
+    }
+    expect(daemon.getRecordCount()).toBe(0);
+  });
+
+  it('lists distinct tracked agents lowercased and sorted', () => {
+    daemon.recordAttestation({
+      agentId: '0xBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+      epoch: 1n,
+      anchoredTimestamp: Date.now(),
+      attestationDigest: '0x01',
+    });
+    daemon.recordAttestation({
+      agentId: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      epoch: 2n,
+      anchoredTimestamp: Date.now(),
+      attestationDigest: '0x02',
+    });
+    daemon.recordAttestation({
+      agentId: '0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      epoch: 3n,
+      anchoredTimestamp: Date.now(),
+      attestationDigest: '0x03',
+    });
+
+    expect(daemon.getTrackedAgents()).toEqual([
+      '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    ]);
+    expect(new AttestationPrunerDaemon().getTrackedAgents()).toEqual([]);
+  });
+
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     'rejects invalid retained capacity %s at construction',
     (value) => {
@@ -181,6 +215,17 @@ describe('AttestationPrunerDaemon', () => {
     }
   );
 
+  it.each(['previewPrune', 'prune'] as const)('rejects a JSON null maxAgeMs in %s without applying the default', (method) => {
+    const entry = { agentId: agent1, epoch: 1n, anchoredTimestamp: 1, attestationDigest: digest1 };
+    daemon.recordAttestation(entry);
+
+    // Non-finite ages become null when a caller serializes its retention policy.
+    const filter = JSON.parse(JSON.stringify({ maxAgeMs: Infinity }));
+    expect(() => daemon[method](filter)).toThrow('maxAgeMs must be a non-negative finite number');
+    expect(daemon.getRecords()).toEqual([entry]);
+    expect(daemon[method]({ maxAgeMs: undefined }).prunedCount).toBe(1);
+  });
+
   it('accepts a zero max age and prunes past records', () => {
     daemon.recordAttestation({
       agentId: agent1,
@@ -193,7 +238,7 @@ describe('AttestationPrunerDaemon', () => {
     expect(daemon.getRecordCount()).toBe(0);
   });
 
-  it.each(['not-hex', '', '0xzz', '0x123g'])(
+  it.each(['not-hex', '', '0x', '0x1', '0x123', '0xzz', '0x123g'])(
     'rejects non-hex agentId %s without recording it',
     (agentId) => {
       expect(() => daemon.recordAttestation({
@@ -206,7 +251,7 @@ describe('AttestationPrunerDaemon', () => {
     }
   );
 
-  it.each(['not-hex', '', '0xzz'])(
+  it.each(['not-hex', '', '0x', '0x1', '0xzz'])(
     'rejects non-hex attestationDigest %s without recording it',
     (attestationDigest) => {
       expect(() => daemon.recordAttestation({
@@ -259,6 +304,10 @@ describe('AttestationPrunerDaemon', () => {
     expect(() => daemon.prune({ targetAgentIds: ['0xaa', 'not-hex'] as unknown as Hex[] }))
       .toThrow('targetAgentIds entries must be hex strings');
     expect(() => daemon.prune({ targetAgentIds: [''] as unknown as Hex[] }))
+      .toThrow('targetAgentIds entries must be hex strings');
+    expect(() => daemon.prune({ targetAgentIds: ['0x'] as unknown as Hex[] }))
+      .toThrow('targetAgentIds entries must be hex strings');
+    expect(() => daemon.prune({ targetAgentIds: ['0x1'] as unknown as Hex[] }))
       .toThrow('targetAgentIds entries must be hex strings');
     expect(daemon.getRecordCount()).toBe(1);
   });

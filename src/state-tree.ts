@@ -5,6 +5,10 @@ export interface MerkleStep {
   position: 'left' | 'right';
 }
 
+// A bytes32-tagged Merkle tree can have at most 256 levels, so one inclusion
+// path can never have more than 256 steps.
+const MAX_MERKLE_DEPTH = 256;
+
 function isDigest(value: unknown): value is Hex {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{64}$/.test(value);
 }
@@ -20,28 +24,68 @@ function hashPair(left: Hex, right: Hex): Hex {
 /** Check a disclosed action against an independently trusted Kite state root. */
 export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], root: Hex): boolean {
   if (!isDigest(action) || !isDigest(root) || !Array.isArray(path)) return false;
+  // Reject an oversized untrusted path before hashing any of its steps.
+  if (path.length > MAX_MERKLE_DEPTH) return false;
 
   let node = hashLeaf(action);
   for (const step of path) {
-    if (!isDigest(step?.hash)) return false;
-    if (step.position === 'left') node = hashPair(step.hash, node);
-    else if (step.position === 'right') node = hashPair(node, step.hash);
+    // Snapshot each field once so accessor-backed steps cannot change after validation.
+    const hash = step?.hash;
+    const position = step?.position;
+    if (!isDigest(hash)) return false;
+    if (position === 'left') node = hashPair(hash, node);
+    else if (position === 'right') node = hashPair(node, hash);
     else return false;
   }
   return node === root.toLowerCase();
 }
 
+/** Check an action at a zero-based index using a trusted root and leaf count. */
+export function verifyInclusionPathAtIndex(
+  action: Hex,
+  path: readonly MerkleStep[],
+  root: Hex,
+  index: number,
+  leafCount: number
+): boolean {
+  if (!Array.isArray(path) || !Number.isSafeInteger(leafCount) || leafCount < 1 ||
+      !Number.isSafeInteger(index) || index < 0 || index >= leafCount) return false;
+
+  // Only real siblings consume steps. A final unpaired node advances unchanged.
+  const checked: MerkleStep[] = [];
+  for (let width = leafCount; width > 1; width = Math.ceil(width / 2)) {
+    const isRight = index % 2 === 1;
+    if (isRight || index + 1 < width) {
+      const position = isRight ? 'left' : 'right';
+      const step = path[checked.length];
+      if (step?.position !== position) return false;
+      checked.push({ position, hash: step.hash });
+    }
+    index = Math.floor(index / 2);
+  }
+  return checked.length === path.length && verifyInclusionPath(action, checked, root);
+}
+
 /**
- * Utility for aggregating agent execution actions into a Merkle digest
+ * Utility for aggregating agent execution actions into a Merkle digest.
+ * Duplicate action digests remain independent leaves at their insertion
+ * positions, so multiplicity is committed and each occurrence has its own path.
  */
 export class AgentStateTree {
   private leaves: Hex[] = [];
   private levels?: Hex[][];
 
-  constructor(initialLeaves: Hex[] = []) {
-    // forEach 会跳过稀疏槽位；每个输入位置都必须先通过摘要校验。
-    for (const leaf of initialLeaves) this.validateLeaf(leaf);
-    this.leaves = [...initialLeaves];
+  constructor(initialLeaves: readonly Hex[] = []) {
+    if (!Array.isArray(initialLeaves)) {
+      throw new TypeError('initialLeaves must be an array of 32-byte action digests');
+    }
+    const leaves: Hex[] = [];
+    // 每个位置只读取一次并立即校验，再保存同一值；既不跳过稀疏槽位，也不重读 getter。
+    for (const leaf of initialLeaves) {
+      this.validateLeaf(leaf);
+      leaves.push(leaf);
+    }
+    this.leaves = leaves;
   }
 
   public insertActionLeaf(actionHash: Hex): void {
@@ -65,6 +109,12 @@ export class AgentStateTree {
     return this.leaves.length;
   }
 
+  /** Original action digest at an insertion index. */
+  public getLeaf(index: number): Hex {
+    this.assertLeafIndex(index);
+    return this.leaves[index];
+  }
+
   /**
    * Returns a snapshot copy of the currently committed action leaves in insertion order.
    * Callers can mutate the returned array without affecting the tree.
@@ -83,9 +133,7 @@ export class AgentStateTree {
 
   /** Sibling hashes ordered from the leaf toward the root. */
   public getInclusionPath(index: number): MerkleStep[] {
-    if (!Number.isSafeInteger(index) || index < 0 || index >= this.leaves.length) {
-      throw new RangeError('Leaf index outside the state tree');
-    }
+    this.assertLeafIndex(index);
     const steps: MerkleStep[] = [];
     for (const level of this.getLevels()) {
       const isRight = index % 2 === 1;
@@ -96,6 +144,12 @@ export class AgentStateTree {
       index = Math.floor(index / 2);
     }
     return steps;
+  }
+
+  private assertLeafIndex(index: number): void {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= this.leaves.length) {
+      throw new RangeError('Leaf index outside the state tree');
+    }
   }
 
   private getLevels(): Hex[][] {

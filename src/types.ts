@@ -1,13 +1,23 @@
 import { z } from 'zod';
-import { type Hex, isHex } from 'viem';
+import { type Hex, isHex, zeroHash } from 'viem';
 
 export const AgentExecutionProofSchema = z.object({
-  agentId: z.string().refine((val): val is Hex => isHex(val) && val.length === 66, {
-    message: 'agentId must be a 32-byte hex string (0x...)',
-  }),
-  stateHash: z.string().refine((val): val is Hex => isHex(val) && val.length === 66, {
-    message: 'stateHash must be a 32-byte hex string (0x...)',
-  }),
+  // The registry reserves these sentinels and rejects them on-chain, so accepting
+  // them here would report a proof valid that can never be anchored.
+  agentId: z.string()
+    .refine((val): val is Hex => isHex(val) && val.length === 66, {
+      message: 'agentId must be a 32-byte hex string (0x...)',
+    })
+    .refine((val) => val.toLowerCase() !== zeroHash, {
+      message: 'agentId must not be the zero sentinel',
+    }),
+  stateHash: z.string()
+    .refine((val): val is Hex => isHex(val) && val.length === 66, {
+      message: 'stateHash must be a 32-byte hex string (0x...)',
+    })
+    .refine((val) => val.toLowerCase() !== zeroHash, {
+      message: 'stateHash must not be the zero sentinel',
+    }),
   computationEpoch: z.bigint().min(1n).max(2n ** 256n - 1n),
   x402ReceiptHash: z.string().refine((val): val is Hex => isHex(val) && val.length === 66, {
     message: 'x402ReceiptHash must be a 32-byte hex string (0x...)',
@@ -15,7 +25,9 @@ export const AgentExecutionProofSchema = z.object({
   zkProof: z.string().refine((val): val is Hex => isHex(val) && /^0x(?:[0-9a-fA-F]{2})+$/.test(val), {
     message: 'zkProof must be a non-empty hex string of whole bytes',
   }),
-  timestamp: z.number().int().positive().optional(),
+  timestamp: z.number().int().positive().max(Number.MAX_SAFE_INTEGER, {
+    message: 'timestamp must be a safe integer (at most 2^53 - 1)',
+  }).optional(),
 });
 
 export type AgentExecutionProof = z.infer<typeof AgentExecutionProofSchema>;
