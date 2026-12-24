@@ -9,6 +9,11 @@ describe('BatchAttestationPipeline construction', () => {
     }
   });
 
+  it('rejects a relay whose verifyAttestationProof is not callable', () => {
+    const relayLike = { verifyAttestationProof: 'not-a-function' };
+    expect(() => new BatchAttestationPipeline(relayLike as never)).toThrow(TypeError);
+  });
+
   it('accepts a real relay', () => {
     expect(() => new BatchAttestationPipeline(new KiteZKAttestationRelay())).not.toThrow();
   });
