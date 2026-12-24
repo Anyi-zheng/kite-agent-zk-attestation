@@ -34,18 +34,25 @@ if (args.length === 0) {
   assert.throws(() => checkReceipt({...receipt, proofDigests: [...receipt.proofDigests].reverse()}, trustedCommitment),
     /batch commitment mismatch/);
   console.log('Receipt matches the trusted batch at index 1.');
-} else if (args.length === 2) {
+} else if (args.length === 2 || (args.length === 4 && args[2] === '--expected-receipt-hash')) {
   try {
-    const [file, commitment] = args;
+    const [file, commitment, , expectedHash] = args;
     assert(/^0x[0-9a-fA-F]{64}$/.test(commitment), 'expected a 32-byte trusted batch commitment');
+    if (expectedHash !== undefined) {
+      assert(/^0x[0-9a-fA-F]{64}$/.test(expectedHash), 'expected a 32-byte x402 receipt hash');
+    }
     const saved = JSON.parse(require('node:fs').readFileSync(file, 'utf8'));
     checkReceipt(saved, commitment);
+    if (expectedHash !== undefined) {
+      assert.equal(saved.proof.x402ReceiptHash.toLowerCase(), expectedHash.toLowerCase(),
+        'x402 receipt hash mismatch');
+    }
     console.log(`Receipt matches the trusted batch at index ${saved.index}.`);
   } catch (error) {
     console.error(`Receipt check failed: ${error.message}`);
     process.exitCode = 1;
   }
 } else {
-  console.error('Usage: node examples/check-batch-receipt.cjs [receipt.json trusted-commitment]');
+  console.error('Usage: node examples/check-batch-receipt.cjs [receipt.json trusted-commitment [--expected-receipt-hash HASH]]');
   process.exitCode = 2;
 }
