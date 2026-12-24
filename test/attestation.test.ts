@@ -58,7 +58,33 @@ describe('KiteZKAttestationRelay', () => {
     expect(inputs).toHaveLength(4);
     expect(inputs[0]).toBe(validProof.agentId);
     expect(inputs[1]).toBe(validProof.stateHash);
+    expect(inputs[2]).toBe(`0x${'0'.repeat(62)}` + '64');
     expect(inputs[3]).toBe(validProof.x402ReceiptHash);
+  });
+
+  it('rejects malformed proofs before formatting verifier public inputs', () => {
+    // A JSON-decoded epoch is a string. toHex would encode it as UTF-8 ("100" -> 0x313030)
+    // and silently build public inputs for a different epoch instead of failing.
+    const jsonEpoch = { ...validProof, computationEpoch: '100' } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(jsonEpoch)).toThrow('Invalid attestation proof');
+
+    const unsafeNumberEpoch = { ...validProof, computationEpoch: 2 ** 53 } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(unsafeNumberEpoch)).toThrow('Invalid attestation proof');
+
+    const shortStateHash = { ...validProof, stateHash: '0x1234' } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(shortStateHash)).toThrow('Invalid attestation proof');
+
+    const missing = { ...validProof, x402ReceiptHash: '0x99' } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(missing)).toThrow('Invalid attestation proof');
+
+    const badEpoch = { ...validProof, computationEpoch: 100 } as unknown as AgentExecutionProof;
+    expect(() => relay.generateVerifierPublicInputs(badEpoch)).toThrow('Invalid attestation proof');
+  });
+
+  it('left-pads the epoch slot in verifier public inputs', () => {
+    const inputs = relay.generateVerifierPublicInputs({ ...validProof, computationEpoch: 1n });
+    expect(inputs[2]).toBe(`0x${'0'.repeat(63)}` + '1');
+    expect(inputs[2].length).toBe(66);
   });
 
   it('fails closed without a verifier and does not accept arbitrary payloads', async () => {
@@ -80,6 +106,27 @@ describe('KiteZKAttestationRelay', () => {
     expect((await checked.verifyAttestationProof(validProof)).valid).toBe(false);
     decision = true;
     expect((await checked.verifyAttestationProof(validProof)).valid).toBe(true);
+  });
+
+  it('accepts only one of two concurrent submissions for the same epoch', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const checked = new KiteZKAttestationRelay(KITE_TESTNET_CONFIG, async () => {
+      await pending;
+      return true;
+    });
+    const first = checked.verifyAttestationProof(validProof);
+    const duplicate = checked.verifyAttestationProof({
+      ...validProof,
+      stateHash: '0x4444444444444444444444444444444444444444444444444444444444444444',
+    });
+    release();
+    const results = await Promise.all([first, duplicate]);
+    expect(results.filter((result) => result.valid)).toHaveLength(1);
+    expect(results.find((result) => !result.valid)?.rejectionReason)
+      .toContain('Epoch rollback or replay detected after verification');
+    expect(checked.knownAgentCount()).toBe(1);
+    expect(checked.lastAcceptedEpoch(validProof.agentId)).toBe(validProof.computationEpoch);
   });
 
   it('rejects late lower epochs after concurrent verification', async () => {
@@ -119,7 +166,7 @@ describe('KiteZKAttestationRelay', () => {
 
   it.each(['0x0', '0x1234', 'not-an-address'])('rejects malformed contract address %s', (contractAddress) => {
     const config = { ...KITE_TESTNET_CONFIG, contractAddress };
-    // @ts-expect-error Exercise the runtime guard with arbitrary strings from untyped callers.
+    // @ts-expect-error Deliberately pass malformed address strings.
     expect(() => new KiteZKAttestationRelay(config, () => true)).toThrow('20-byte hex address');
   });
 
@@ -199,7 +246,7 @@ describe('KiteZKAttestationRelay', () => {
 
     it('rejects malformed agent IDs on cache reads and writes', () => {
       expect(() => relay.lastAcceptedEpoch('0x1234')).toThrow('32-byte hex string');
-      // @ts-expect-error This case deliberately omits the required hex prefix.
+      // @ts-expect-error Deliberately omit the required hex prefix.
       expect(() => relay.forgetAgent('not-hex')).toThrow('32-byte hex string');
       expect(relay.knownAgentCount()).toBe(0);
     });
