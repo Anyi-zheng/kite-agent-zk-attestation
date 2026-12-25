@@ -115,7 +115,9 @@ export class BatchAttestationPipeline {
         summary.rejections.push({
           agentId: res.agentId,
           epoch: res.epoch,
-          reason: res.rejectionReason ?? "Unknown validation failure",
+          reason: typeof res.rejectionReason === "string" && res.rejectionReason.trim() !== ""
+            ? res.rejectionReason
+            : "Unknown validation failure",
         });
 
         if (stopOnFirstRejection) {
