@@ -150,7 +150,13 @@ export class BatchAttestationPipeline {
         // Use the verified result metadata so caller getters cannot desync batch
         // accounting from the proof the relay actually accepted.
         const key = res.agentId.toLowerCase();
-        batchSeenEpochs.set(key, res.epoch);
+        // Keep the highest sequence seen for this agent: relay metadata may report an
+        // epoch below the one the strict pre-check already recorded, and lowering the
+        // watermark would let a later lower epoch bypass strict in-batch ordering.
+        const seenEpoch = batchSeenEpochs.get(key);
+        if (seenEpoch === undefined || res.epoch > seenEpoch) {
+          batchSeenEpochs.set(key, res.epoch);
+        }
         const previous = acceptedEpochs.get(key);
         if (previous === undefined || res.epoch > previous) {
           acceptedEpochs.set(key, res.epoch);
