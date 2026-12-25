@@ -34,4 +34,23 @@ describe('validateSessionHealth', () => {
   ])('returns false without throwing for %s', (_label, heartbeat) => {
     expectRejectedWithoutThrowing(heartbeat);
   });
+
+  it('rejects arrays used as the heartbeat or metrics object', () => {
+    const heartbeatArray = [] as unknown as Record<string, unknown>;
+    heartbeatArray.metrics = { healthScore: 99.8, latencyMs: 50, activeChannels: 4 };
+
+    const metricsArray = [] as unknown as Record<string, unknown>;
+    metricsArray.healthScore = 99.8;
+    metricsArray.latencyMs = 50;
+    metricsArray.activeChannels = 4;
+    const heartbeatWithMetricsArray = {
+      sessionId: 'sess-test',
+      account: 'Anyi-zheng',
+      timestamp: '2026-12-15T14:39:52.704862+08:00',
+      metrics: metricsArray,
+    };
+
+    expect(validateSessionHealth(heartbeatArray as never)).toBe(false);
+    expect(validateSessionHealth(heartbeatWithMetricsArray as never)).toBe(false);
+  });
 });
