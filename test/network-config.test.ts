@@ -20,9 +20,12 @@ describe('Kite network configs', () => {
     const make = (contractAddress: string) =>
       new KiteZKAttestationRelay({ ...KITE_TESTNET_CONFIG, contractAddress: contractAddress as `0x${string}` });
 
-    it('accepts checksummed and single-case addresses', () => {
+    it('accepts checksummed, lowercase, and all-uppercase addresses', () => {
       expect(() => make(good)).not.toThrow();
       expect(() => make(good.toLowerCase())).not.toThrow();
+      const upper = '0x' + good.slice(2).toUpperCase();
+      const relay = make(upper);
+      expect(relay.getNetworkConfig().contractAddress).toBe(upper);
     });
 
     it('rejects mixed-case addresses with a bad EIP-55 checksum', () => {
