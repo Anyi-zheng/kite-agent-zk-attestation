@@ -15,7 +15,9 @@ export interface RetryOptions {
 }
 
 function abortReason(signal: AbortSignal): unknown {
-  if (signal.reason !== undefined) return signal.reason;
+  // Snapshot reason once: getter-backed signal objects must not be observed twice.
+  const reason = signal.reason;
+  if (reason !== undefined) return reason;
   const error = new Error('The operation was aborted');
   error.name = 'AbortError';
   return error;
