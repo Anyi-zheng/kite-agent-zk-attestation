@@ -44,11 +44,17 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
   if (!Number.isSafeInteger(config.chainId) || config.chainId <= 0) {
     throw new Error('Network chain ID must be a positive safe integer');
   }
-  // Strict mode: lowercase/uppercase addresses pass, mixed-case must carry a valid EIP-55 checksum.
-  if (typeof config.contractAddress !== 'string' || !isAddress(config.contractAddress, { strict: true })) {
+  // EIP-55: all-lowercase and all-uppercase addresses pass, mixed-case must carry a valid checksum.
+  const contractAddress = config.contractAddress;
+  const hexBody = typeof contractAddress === 'string' ? contractAddress.slice(2) : '';
+  const isSingleCaseAddress = typeof contractAddress === 'string'
+    && (hexBody === hexBody.toLowerCase() || hexBody === hexBody.toUpperCase());
+  if (typeof contractAddress !== 'string'
+    || !isAddress(contractAddress, { strict: false })
+    || (!isSingleCaseAddress && !isAddress(contractAddress, { strict: true }))) {
     throw new Error('Network contract address must be a 20-byte hex address with a valid EIP-55 checksum');
   }
-  if (config.contractAddress.toLowerCase() === zeroAddress) {
+  if (contractAddress.toLowerCase() === zeroAddress) {
     throw new Error('Network contract address must not be the zero address');
   }
   for (const [field, value] of [['RPC', config.rpcUrl], ['Facilitator', config.facilitatorUrl]] as const) {
