@@ -94,6 +94,7 @@ export class SnarkRecursionOptimizer {
   /** No compression is performed; byte counts therefore remain equal. */
   public evaluateCompression(proofs: readonly AgentExecutionProof[]): ProofCompressionMetrics {
     assertProofArray(proofs);
+    proofs = snapshotProofs(proofs);
     const originalByteLength = proofs.reduce((total, proof) => total + (checkedProof(proof).zkProof.length - 2) / 2, 0);
     return { originalByteLength, compressedByteLength: originalByteLength, compressionRatio: 1, foldedRecursionDepth: 0 };
   }
@@ -101,6 +102,7 @@ export class SnarkRecursionOptimizer {
   /** Commits complete proof bytes and public inputs, preserving batch order and duplicates. */
   public commitProofs(proofs: readonly AgentExecutionProof[]): ProofBatchCommitment {
     assertProofArray(proofs);
+    proofs = snapshotProofs(proofs);
     if (proofs.length === 0) throw new Error('Cannot fold an empty proof set');
     const proofDigests = proofs.map(computeProofItemDigest);
     const commitment = computeBatchCommitment(proofDigests);
@@ -112,4 +114,18 @@ export class SnarkRecursionOptimizer {
     const { commitment, proofDigests } = this.commitProofs(proofs);
     return { nodeId: commitment, depth: 0, aggregatedProof: commitment, subProofDigests: proofDigests };
   }
+}
+
+/**
+ * Copy proof slots by index into a fresh plain array. Reading each slot once
+ * and replacing the caller array before map/reduce prevents overridden array
+ * methods from skipping proof validation or returning fabricated results.
+ */
+function snapshotProofs(proofs: readonly AgentExecutionProof[]): AgentExecutionProof[] {
+  const snapshot: AgentExecutionProof[] = [];
+  const count = proofs.length;
+  for (let i = 0; i < count; i++) {
+    snapshot.push(proofs[i]);
+  }
+  return snapshot;
 }
