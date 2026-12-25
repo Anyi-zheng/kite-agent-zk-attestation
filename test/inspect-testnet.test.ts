@@ -51,6 +51,30 @@ describe('examples/inspect-testnet', () => {
     expect(parseInspectArgs(['--help'], NETWORKS)).toEqual({ help: true });
   });
 
+  it('checks a custom RPC chain before reading blocks or reporting a missing deployment', async () => {
+    const options = parseInspectArgs(['--rpc-url', 'https://custom.invalid'], NETWORKS);
+    const calls: string[] = [];
+    const client = {
+      getChainId: async () => { calls.push('chain'); return KITE_MAINNET_CONFIG.chainId; },
+      getBlockNumber: async () => { calls.push('block'); return 500n; },
+      getBytecode: async () => undefined,
+    };
+    await expect(inspectAttestationContract(client, options)).rejects.toThrow(/expected 2368, received 2366/);
+    expect(calls).toEqual(['chain']);
+
+    const mainnet = parseInspectArgs(['--network', 'mainnet', '--rpc-url', options.rpcUrl], NETWORKS);
+    const report = await inspectAttestationContract(client, mainnet);
+    expect(report.deployed).toBe(false);
+    expect(report.chainId).toBe(KITE_MAINNET_CONFIG.chainId);
+    expect(calls).toEqual(['chain', 'chain', 'block']);
+  });
+
+  it('stops when the custom RPC chain lookup fails', async () => {
+    const options = parseInspectArgs(['--rpc-url', 'https://custom.invalid'], NETWORKS);
+    const client = { getChainId: async () => { throw new Error('RPC timeout'); } };
+    await expect(inspectAttestationContract(client, options)).rejects.toThrow('RPC timeout');
+  });
+
   it('reports deployed: false cleanly when no contract bytecode exists', async () => {
     const client = {
       getBlockNumber: async () => 500n,
