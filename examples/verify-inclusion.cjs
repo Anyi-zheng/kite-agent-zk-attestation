@@ -42,12 +42,17 @@ if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
       disclosure = undefined;
     }
     if (disclosure !== undefined) {
-      const verified = verifyInclusionPath(disclosure?.action, disclosure?.path, disclosure?.root);
-      if (verified) {
-        console.log('Verified inclusion disclosure');
+      if (disclosure === null || typeof disclosure !== 'object' || Array.isArray(disclosure)) {
+        console.error('Malformed disclosure: expected a JSON object');
+        process.exitCode = 2;
       } else {
-        console.error('Disclosure does not match trusted root');
-        process.exitCode = 1;
+        const verified = verifyInclusionPath(disclosure.action, disclosure.path, disclosure.root);
+        if (verified) {
+          console.log('Verified inclusion disclosure');
+        } else {
+          console.error('Disclosure does not match trusted root');
+          process.exitCode = 1;
+        }
       }
     }
   }
