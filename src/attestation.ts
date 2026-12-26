@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex -- validateNetworkConfig intentionally matches control characters */
 import {
   encodePacked,
   keccak256,
