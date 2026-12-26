@@ -36,7 +36,14 @@ function formatSchemaIssues(issues: ReadonlyArray<{ path: ReadonlyArray<string |
  * public inputs for a different epoch.
  */
 function parseProofOrThrow(raw: unknown): AgentExecutionProof {
-  const parseResult = AgentExecutionProofSchema.safeParse(raw);
+  let parseResult: ReturnType<typeof AgentExecutionProofSchema.safeParse>;
+  try {
+    parseResult = AgentExecutionProofSchema.safeParse(raw);
+  } catch {
+    // A proof object with a throwing accessor or revoked proxy is still an
+    // invalid proof; keep the domain error instead of leaking the raw failure.
+    throw new Error('Invalid attestation proof: proof fields could not be read');
+  }
   if (!parseResult.success) {
     throw new Error(`Invalid attestation proof: ${formatSchemaIssues(parseResult.error.issues)}`);
   }
