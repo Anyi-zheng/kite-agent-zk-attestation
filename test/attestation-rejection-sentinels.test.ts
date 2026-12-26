@@ -18,6 +18,22 @@ describe('KiteZKAttestationRelay schema rejection result', () => {
     expect(size(result.attestationDigest)).toBe(32);
   });
 
+  it('replaces nonzero proof metadata with zero sentinels on schema rejection', async () => {
+    const nonZero = `0x${'11'.repeat(32)}`;
+    const result = await relay.verifyAttestationProof({
+      agentId: nonZero,
+      stateHash: nonZero,
+      computationEpoch: 7,
+      x402ReceiptHash: nonZero,
+      zkProof: '0x00',
+    });
+    expect(result.valid).toBe(false);
+    expect(result.rejectionReason).toMatch(/^Schema validation failed/);
+    expect(result.attestationDigest).toBe(zeroHash);
+    expect(result.agentId).toBe(zeroHash);
+    expect(result.epoch).toBe(0n);
+  });
+
   it('produces results that can be ABI-encoded as bytes32 without throwing', async () => {
     const result = await relay.verifyAttestationProof({});
     expect(() =>

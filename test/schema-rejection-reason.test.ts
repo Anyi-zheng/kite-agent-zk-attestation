@@ -34,6 +34,15 @@ describe('KiteZKAttestationRelay schema rejection reason', () => {
     );
   });
 
+  it('names the field for zod type and whole-byte proof refinements', async () => {
+    expect(await reasonFor({ ...proof, timestamp: 1.5 })).toBe(
+      'Schema validation failed: timestamp: Expected integer, received float'
+    );
+    expect(await reasonFor({ ...proof, zkProof: '0xabc' })).toBe(
+      'Schema validation failed: zkProof must be a non-empty hex string of whole bytes'
+    );
+  });
+
   it('labels a payload that is not an object as the proof itself', async () => {
     expect(await reasonFor(null)).toBe(
       'Schema validation failed: proof: Expected object, received null'
