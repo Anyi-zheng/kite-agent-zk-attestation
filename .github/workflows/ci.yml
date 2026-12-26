@@ -45,3 +45,7 @@ jobs:
         run: npm run bench:state-tree
       - name: Run pruning preview example
         run: node examples/preview-pruning.cjs
+      - name: Run testnet inspector CLI smoke check
+        run: node examples/inspect-testnet.cjs --help
+      - name: Verify packed SDK tarball
+        run: npm run test:package
