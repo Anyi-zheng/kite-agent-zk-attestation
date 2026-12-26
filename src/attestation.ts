@@ -77,6 +77,16 @@ function validateNetworkConfig(config: KiteNetworkConfig): void {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
       throw new Error(`${field} URL must be an HTTP(S) URL without credentials`);
     }
+    // Reject malformed hostnames that the URL parser still accepts, such as "." or "-".
+    const host = url.hostname.endsWith('.') ? url.hostname.slice(0, -1) : url.hostname;
+    const validHost = url.hostname.startsWith('[')
+      ? url.hostname.endsWith(']') && url.hostname.length > 2
+      : host.length > 0 && host.length <= 253 && host.split('.').every(label =>
+          label.length > 0 && label.length <= 63
+          && /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label));
+    if (!validHost) {
+      throw new Error(`${field} URL must include a valid hostname`);
+    }
   }
 }
 
