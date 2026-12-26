@@ -108,6 +108,7 @@ contract KiteAgentZKAttestation {
      *      being submitted by an arbitrary observer.
      */
     function setAgentOperator(bytes32 agentId, address operator) external onlyOwner {
+        if (agentId == bytes32(0)) revert EmptyAgentId();
         address previousOperator = agentOperator[agentId];
         agentOperator[agentId] = operator;
         emit AgentOperatorUpdated(agentId, previousOperator, operator);
