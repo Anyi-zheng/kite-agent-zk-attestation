@@ -50,6 +50,8 @@ describe('validateSessionHealth in legacy telemetry modules', () => {
       { metrics: { healthScore: 99.8, activeChannels: '4' } },
       { metrics: { healthScore: Number.NaN, activeChannels: 4 } },
       { metrics: { healthScore: 99.8, activeChannels: Number.POSITIVE_INFINITY } },
+      { metrics: { healthScore: 99.8, activeChannels: 1.5 } },
+      { metrics: { healthScore: 99.8, activeChannels: 0.5 } },
     ];
     for (const [, validate] of validators) {
       for (const input of malformed) {
