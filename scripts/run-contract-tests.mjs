@@ -5,12 +5,21 @@ import { join } from 'node:path';
 
 const directory = fileURLToPath(new URL('../test-contracts/', import.meta.url));
 // npm 在 Windows 上不展开通配符；显式发现同一组 EVM 文件，新增测试也能自动纳入。
-const files = readdirSync(directory, { withFileTypes: true })
+let entries;
+try {
+  entries = readdirSync(directory, { withFileTypes: true });
+} catch (error) {
+  console.error('Unable to read contract test directory:', error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}
+const files = (entries ?? [])
   .filter(entry => entry.isFile() && entry.name.endsWith('.evm.mjs'))
   .map(entry => join(directory, entry.name))
   .sort();
 
-if (files.length === 0) {
+if (entries === undefined) {
+  // The read failure above already explains why no files can run.
+} else if (files.length === 0) {
   console.error('No EVM contract test files found.');
   process.exitCode = 1;
 } else {
