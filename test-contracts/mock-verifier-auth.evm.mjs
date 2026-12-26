@@ -70,7 +70,8 @@ test('mock verifier acceptance can only be toggled by its deployer', async t => 
       const events = await publicClient.getContractEvents({
         address: mock.address, abi, eventName: 'ShouldPassUpdated', fromBlock: 0n,
       });
-      assert.deepEqual(events.map(e => e.args.shouldPass), [false, true]);
+      // The constructor logs the initial true state before both owner toggles.
+      assert.deepEqual(events.map(e => e.args.shouldPass), [true, false, true]);
     });
 
     await t.test('short proofs and zero identifiers are still rejected', async () => {
