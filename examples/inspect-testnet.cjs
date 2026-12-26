@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Read-only inspector for the KiteAgentZKAttestation contract on Kite Testnet/Mainnet.
+ * A custom --rpc-url must serve the selected network, checked with eth_chainId.
  * Requires `npm run build` first so `dist/index.js` is present.
  *
  * Usage:
@@ -119,6 +120,12 @@ function parseInspectArgs(argv, networks) {
 
 async function inspectAttestationContract(client, options) {
   const { config, agentId, fromBlock } = options;
+  if (options.rpcUrl !== undefined && options.rpcUrl !== config.rpcUrl) {
+    const chainId = await client.getChainId();
+    if (chainId !== config.chainId) {
+      throw new Error(`RPC chain mismatch for ${config.name}: expected ${config.chainId}, received ${chainId}`);
+    }
+  }
   const latestBlock = await client.getBlockNumber();
   const bytecode = await client.getBytecode({ address: config.contractAddress });
 
