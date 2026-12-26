@@ -81,6 +81,20 @@ Preserve this optional marker when regenerating the bundled dependency metadata.
 
 ---
 
+### Inspect a fixed event range
+
+After building, query the same inclusive interval on repeated runs:
+
+```bash
+node examples/inspect-testnet.cjs --from-block 100000 --to-block 100500
+```
+
+Use non-negative decimal block numbers. The end must be at least the start,
+at most 10,000 blocks after it, and no later than the current head.
+Omit `--to-block` to query through the latest block. The bounds apply only
+to attestation events, including their x402 receipt hashes. Contract state
+and the reported latest block still reflect the current network.
+
 ## 📜 Smart Contract Interface
 
 Contract deployed on Kite Testnet (`0x89c57532A1553FBe98a008fe3960098f9E7C0572`) and Kite Mainnet (`0x2A1553fbe98a008fe3960098f9e7c057289C5753`).
