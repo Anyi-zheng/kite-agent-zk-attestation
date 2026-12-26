@@ -31,8 +31,11 @@ if (!exclusive && !extra.length && (outputPath === '-h' || outputPath === '--hel
     try {
       writeFileSync(outputPath, json + '\n', { encoding: 'utf8', flag: exclusive ? 'wx' : 'w' });
     } catch (error) {
-      if (!exclusive || error.code !== 'EEXIST') throw error;
-      console.error('Preview output already exists. Choose a new path.');
+      if (exclusive && error.code === 'EEXIST') {
+        console.error('Preview output already exists. Choose a new path.');
+      } else {
+        console.error('Could not write preview (' + (error.code || 'unknown error') + '). Check the output directory and permissions.');
+      }
       process.exitCode = 1;
     }
   }

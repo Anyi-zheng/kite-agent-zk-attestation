@@ -44,6 +44,22 @@ describe('archive preview file output', () => {
     }
   }, 60000);
 
+  it.each(['default', 'exclusive'])('reports a missing directory without leaking paths in %s mode', mode => {
+    const cwd = mkdtempSync(join(tmpdir(), 'kite-output-'));
+    try {
+      const file = join(cwd, 'missing', 'private-report.json');
+      const args = mode === 'exclusive' ? ['--no-clobber', file] : [file];
+      const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr.trim()).toMatch(/^Could not write preview \(ENOENT\)[^\r\n]*$/);
+      expect(result.stderr).not.toContain(file);
+      expect(existsSync(file)).toBe(false);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   it('preserves existing bytes on conflict and still replaces by default', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'kite-output-'));
     try {
