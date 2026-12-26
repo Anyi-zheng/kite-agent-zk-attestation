@@ -16,6 +16,7 @@ import {
 const AGENT_ID = '0x' + '11'.repeat(32);
 const STATE_HASH = '0x' + '22'.repeat(32);
 const RECEIPT_HASH = '0x' + '33'.repeat(32);
+const ZERO_RECEIPT_HASH = '0x' + '00'.repeat(32);
 const PROOF = '0x' + '44'.repeat(32);
 
 test('deployment chain ID and the initial epoch boundary are locked', async t => {
@@ -78,6 +79,17 @@ test('deployment chain ID and the initial epoch boundary are locked', async t =>
         [AGENT_ID, STATE_HASH, 1n, RECEIPT_HASH, PROOF], { account: owner, gas: 500_000n }) });
       assert.equal(receipt.status, 'success');
       assert.equal(await registry.read.agentLatestEpoch([AGENT_ID]), 1n);
+    });
+
+    await t.test('accepts a zero x402ReceiptHash while zero agent and state stay rejected', async () => {
+      const receipt = await publicClient.waitForTransactionReceipt({ hash: await registry.write.anchorAttestation(
+        [AGENT_ID, STATE_HASH, 2n, ZERO_RECEIPT_HASH, PROOF], { account: owner, gas: 500_000n }) });
+      assert.equal(receipt.status, 'success');
+      assert.equal(await registry.read.agentLatestEpoch([AGENT_ID]), 2n);
+      const digest = await registry.read.keppetAttestationDigest([AGENT_ID, STATE_HASH, 2n, ZERO_RECEIPT_HASH]);
+      const record = await registry.read.attestations([digest]);
+      const storedReceipt = Array.isArray(record) ? record[5] : record.x402ReceiptHash;
+      assert.equal(storedReceipt, ZERO_RECEIPT_HASH);
     });
   } finally {
     await provider.disconnect();

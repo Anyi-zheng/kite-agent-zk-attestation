@@ -47,6 +47,11 @@ test('mock verifier rejects short proofs and zero agent identifiers on a private
       assert.equal(await mock.read.verifyProof([proof, [zero, stateHash, epoch, receiptHash]]), false);
       assert.equal(await mock.read.verifyProof([proof, [agentId, zero, epoch, receiptHash]]), false);
     });
+
+    await t.test('accepts a zero x402ReceiptHash public input', async () => {
+      const zero = '0x' + '00'.repeat(32);
+      assert.equal(await mock.read.verifyProof([proof, [agentId, stateHash, epoch, zero]]), true);
+    });
   } finally {
     await provider.disconnect();
   }
