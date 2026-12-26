@@ -141,6 +141,7 @@ export class AttestationPrunerDaemon {
    */
   public prune(filter: PruningFilter = {}): PruningReport {
     assertPruningFilter(filter);
+    filter = snapshotTargetAgentIds(filter);
     const retained: EpochArchiveEntry[] = [];
     const report = this.scanArchive(filter, retained);
     this.archive = retained;
@@ -150,7 +151,7 @@ export class AttestationPrunerDaemon {
   /** Report what prune would remove from the current archive at the current time. */
   public previewPrune(filter: PruningFilter = {}): PruningReport {
     assertPruningFilter(filter);
-    return this.scanArchive(filter);
+    return this.scanArchive(snapshotTargetAgentIds(filter));
   }
 
   private scanArchive(filter: PruningFilter, retained?: EpochArchiveEntry[]): PruningReport {
@@ -200,4 +201,18 @@ export class AttestationPrunerDaemon {
       prunedEpochs,
     };
   }
+}
+
+function snapshotTargetAgentIds(filter: PruningFilter): PruningFilter {
+  const { maxAgeMs, retentionEpochThreshold, targetAgentIds } = filter;
+  if (!Array.isArray(targetAgentIds)) {
+    return filter;
+  }
+  // Snapshot each entry by index once so validation and pruning use the same values.
+  const length = targetAgentIds.length;
+  const snapshot = new Array<Hex>(length);
+  for (let i = 0; i < length; i++) {
+    snapshot[i] = targetAgentIds[i];
+  }
+  return { maxAgeMs, retentionEpochThreshold, targetAgentIds: snapshot };
 }
