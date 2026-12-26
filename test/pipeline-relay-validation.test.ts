@@ -12,4 +12,27 @@ describe('BatchAttestationPipeline construction', () => {
   it('accepts a real relay', () => {
     expect(() => new BatchAttestationPipeline(new KiteZKAttestationRelay())).not.toThrow();
   });
+
+  it('rejects arrays and primitives that lack verifyAttestationProof', () => {
+    for (const bad of [[], () => {}, 0, false, Symbol('relay')]) {
+      expect(() => new BatchAttestationPipeline(bad as never)).toThrow(TypeError);
+    }
+  });
+
+  it('reads verifyAttestationProof once during construction', () => {
+    let reads = 0;
+    const relay = {
+      get verifyAttestationProof() {
+        reads++;
+        return async () => ({
+          valid: false,
+          attestationDigest: '0x' + '00'.repeat(32),
+          epoch: 0n,
+          agentId: '0x' + '00'.repeat(32),
+        });
+      },
+    };
+    expect(() => new BatchAttestationPipeline(relay as never)).not.toThrow();
+    expect(reads).toBe(1);
+  });
 });
