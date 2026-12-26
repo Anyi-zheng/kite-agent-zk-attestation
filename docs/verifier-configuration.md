@@ -3,11 +3,14 @@
 The registry requires a deployed verifier contract at construction and on every
 update. A zero address or an externally owned account is rejected. The anchor
 path rechecks code presence and always invokes verification before writing a
-record or changing the latest epoch. Only the owner can change the verifier.
+record or changing the latest epoch. Only the owner can change the verifier;
+other callers revert with `Unauthorized()` and emit no `VerifierUpdated` event.
 If the configured verifier has no code when a proof is anchored,
 `anchorAttestation` reverts with `InvalidVerifier`; a verifier that reverts also
 leaves the record and latest epoch unchanged.
-`test-contracts/verifier-code-presence.evm.mjs` covers both paths.
+`test-contracts/verifier-code-presence.evm.mjs` covers both paths, and
+`test-contracts/verifier-owner-only.evm.mjs` locks the owner-only update and
+post-transfer authorization.
 
 This intentionally removes the implicit zero-address bypass. Deploy tests with
 `MockGroth16Verifier` rather than disabling verification. That mock is not a
