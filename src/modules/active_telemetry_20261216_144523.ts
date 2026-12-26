@@ -27,6 +27,16 @@ export function recordActiveSession(): ActiveSessionHeartbeat {
 export default recordActiveSession;
 
 export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
+  try {
+    return validateSessionHealthUnchecked(hb);
+  } catch {
+    // A heartbeat with throwing accessors or a revoked proxy is malformed input,
+    // not an exception callers of this boolean validator should handle.
+    return false;
+  }
+}
+
+function validateSessionHealthUnchecked(hb: ActiveSessionHeartbeat): boolean {
   if (typeof hb !== "object" || hb === null || Array.isArray(hb)) return false;
   const metrics = (hb as { metrics?: unknown }).metrics;
   if (typeof metrics !== "object" || metrics === null || Array.isArray(metrics)) return false;
