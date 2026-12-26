@@ -23,21 +23,27 @@ function hashPair(left: Hex, right: Hex): Hex {
 
 /** Check a disclosed action against an independently trusted Kite state root. */
 export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], root: Hex): boolean {
-  if (!isDigest(action) || !isDigest(root) || !Array.isArray(path)) return false;
-  // Reject an oversized untrusted path before hashing any of its steps.
-  if (path.length > MAX_MERKLE_DEPTH) return false;
+  try {
+    if (!isDigest(action) || !isDigest(root) || !Array.isArray(path)) return false;
+    // Reject an oversized untrusted path before hashing any of its steps.
+    if (path.length > MAX_MERKLE_DEPTH) return false;
 
-  let node = hashLeaf(action);
-  for (const step of path) {
-    // Snapshot each field once so accessor-backed steps cannot change after validation.
-    const hash = step?.hash;
-    const position = step?.position;
-    if (!isDigest(hash)) return false;
-    if (position === 'left') node = hashPair(hash, node);
-    else if (position === 'right') node = hashPair(node, hash);
-    else return false;
+    let node = hashLeaf(action);
+    for (const step of path) {
+      // Snapshot each field once so accessor-backed steps cannot change after validation.
+      const hash = step?.hash;
+      const position = step?.position;
+      if (!isDigest(hash)) return false;
+      if (position === 'left') node = hashPair(hash, node);
+      else if (position === 'right') node = hashPair(node, hash);
+      else return false;
+    }
+    return node === root.toLowerCase();
+  } catch {
+    // An untrusted disclosure whose path, length, or step access throws
+    // (throwing getters, revoked proxies, custom iterators) is malformed input.
+    return false;
   }
-  return node === root.toLowerCase();
 }
 
 /** Check an action at a zero-based index using a trusted root and leaf count. */
