@@ -30,3 +30,22 @@ it('matches agent queries case-insensitively', () => {
   expect(archive.getRecordsByAgent(agentId)).toHaveLength(1);
   expect(archive.getRecordsByAgent(agentId.toLowerCase() as Hex)).toHaveLength(1);
 });
+it('matches the pruning whitelist case-insensitively', () => {
+  const archive = new AttestationPrunerDaemon();
+  const target = ('0x' + 'Ab'.repeat(32)) as Hex;
+  const other = ('0x' + 'Cd'.repeat(32)) as Hex;
+  archive.recordAttestation({ ...entry(), agentId: target, epoch: 1n });
+  archive.recordAttestation({ ...entry(), agentId: other, epoch: 1n });
+
+  const filter = { targetAgentIds: [target.toLowerCase() as Hex], retentionEpochThreshold: 2n };
+  const expected = {
+    scannedCount: 2,
+    prunedCount: 1,
+    retainedCount: 1,
+    prunedEpochs: [{ agentId: target, epoch: 1n }],
+  };
+  expect(archive.previewPrune(filter)).toEqual(expected);
+  expect(archive.getRecordCount()).toBe(2);
+  expect(archive.prune(filter)).toEqual(expected);
+  expect(archive.getRecords()).toMatchObject([{ agentId: other, epoch: 1n }]);
+});
