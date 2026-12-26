@@ -88,6 +88,27 @@ test('anchoring rechecks verifier availability and leaves state unchanged on fai
       assert.equal(await anchoredCount(), 1);
       await assert.rejects(registry.simulate.setVerifier([verifier.address], { account: owner }));
     });
+
+    await t.test('local sentinel and epoch checks precede the verifier code check', async () => {
+      const zero = '0x' + '00'.repeat(32);
+      const callSelector = async (agentId, candidateStateHash, epoch) => {
+        try {
+          await provider.request({ method: 'eth_call', params: [{ from: owner, to: registry.address,
+            data: encodeFunctionData({ abi: registry.abi, functionName: 'anchorAttestation', args: [agentId, candidateStateHash, epoch, receiptHash, proof] }) }, 'latest'] });
+        } catch (error) {
+          return typeof error?.data === 'string' ? error.data.slice(0, 10) : undefined;
+        }
+        assert.fail('expected anchorAttestation to revert');
+      };
+
+      assert.equal(await callSelector(zero, stateHash, 2n), toFunctionSelector('EmptyAgentId()'));
+      assert.equal(await callSelector(agentA, zero, 2n), toFunctionSelector('EmptyStateHash()'));
+      assert.equal(await callSelector(agentA, stateHash, 1n), toFunctionSelector('StaleComputationEpoch(uint256,uint256)'));
+      // With a valid epoch, the missing verifier code is what rejects the call.
+      assert.equal(await callSelector(agentA, stateHash, 2n), toFunctionSelector('InvalidVerifier(address)'));
+      assert.equal(await registry.read.agentLatestEpoch([agentA]), 1n);
+      assert.equal(await anchoredCount(), 1);
+    });
   } finally {
     await provider.disconnect();
   }
