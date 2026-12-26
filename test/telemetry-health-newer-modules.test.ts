@@ -7,7 +7,7 @@ const validators = [
   ['20261217-145324', validate20261217],
 ] as const;
 
-const heartbeat = (healthScore: unknown, activeChannels: unknown) => ({
+const heartbeat = <H, C>(healthScore: H, activeChannels: C) => ({
   sessionId: 'sess-test',
   account: 'Anyi-zheng',
   timestamp: '2026-12-17T14:53:26.081895+08:00',

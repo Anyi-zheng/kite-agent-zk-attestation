@@ -58,7 +58,7 @@ describe('KiteZKAttestationRelay', () => {
     expect(inputs).toHaveLength(4);
     expect(inputs[0]).toBe(validProof.agentId);
     expect(inputs[1]).toBe(validProof.stateHash);
-    expect(inputs[2]).toBe('0x' + '0'.repeat(62) + '64');
+    expect(inputs[2]).toBe(`0x${'0'.repeat(62)}` + '64');
     expect(inputs[3]).toBe(validProof.x402ReceiptHash);
   });
 
@@ -83,7 +83,7 @@ describe('KiteZKAttestationRelay', () => {
 
   it('left-pads the epoch slot in verifier public inputs', () => {
     const inputs = relay.generateVerifierPublicInputs({ ...validProof, computationEpoch: 1n });
-    expect(inputs[2]).toBe('0x' + '0'.repeat(63) + '1');
+    expect(inputs[2]).toBe(`0x${'0'.repeat(63)}` + '1');
     expect(inputs[2].length).toBe(66);
   });
 
@@ -166,6 +166,7 @@ describe('KiteZKAttestationRelay', () => {
 
   it.each(['0x0', '0x1234', 'not-an-address'])('rejects malformed contract address %s', (contractAddress) => {
     const config = { ...KITE_TESTNET_CONFIG, contractAddress };
+    // @ts-expect-error Deliberately pass malformed address strings.
     expect(() => new KiteZKAttestationRelay(config, () => true)).toThrow('20-byte hex address');
   });
 
@@ -245,6 +246,7 @@ describe('KiteZKAttestationRelay', () => {
 
     it('rejects malformed agent IDs on cache reads and writes', () => {
       expect(() => relay.lastAcceptedEpoch('0x1234')).toThrow('32-byte hex string');
+      // @ts-expect-error Deliberately omit the required hex prefix.
       expect(() => relay.forgetAgent('not-hex')).toThrow('32-byte hex string');
       expect(relay.knownAgentCount()).toBe(0);
     });

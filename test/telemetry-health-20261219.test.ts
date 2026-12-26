@@ -4,7 +4,7 @@ import {
   validateSessionHealth,
 } from '../src/modules/active_telemetry_20261219_102256.js';
 
-const heartbeat = (healthScore: unknown, activeChannels: unknown) => ({
+const heartbeat = <H, C>(healthScore: H, activeChannels: C) => ({
   sessionId: 'sess-test',
   account: 'Anyi-zheng',
   timestamp: '2026-12-19T10:22:58.186736+08:00',

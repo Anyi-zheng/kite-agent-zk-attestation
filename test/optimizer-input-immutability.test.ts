@@ -3,10 +3,10 @@ import { SnarkRecursionOptimizer } from '../src/optimizer.js';
 import type { AgentExecutionProof } from '../src/types.js';
 
 const proofAt = (computationEpoch: bigint): AgentExecutionProof => ({
-  agentId: '0x' + '11'.repeat(32),
-  stateHash: '0x' + '22'.repeat(32),
+  agentId: `0x${'11'.repeat(32)}`,
+  stateHash: `0x${'22'.repeat(32)}`,
   computationEpoch,
-  x402ReceiptHash: '0x' + '33'.repeat(32),
+  x402ReceiptHash: `0x${'33'.repeat(32)}`,
   zkProof: '0x1234',
 });
 

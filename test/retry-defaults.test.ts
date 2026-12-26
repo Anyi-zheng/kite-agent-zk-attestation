@@ -12,7 +12,7 @@ function mockScheduling(): { delays: number[] } {
 }
 
 describe('executeWithJitterRetry default options', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it('uses three retries and a 200ms base delay when no options are given', async () => {
     const { delays } = mockScheduling();

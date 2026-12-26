@@ -12,7 +12,7 @@
     "bench:state-tree": "npm run build && node bench/state-tree.mjs",
     "test": "vitest run",
     "lint": "eslint src/ --ext .ts --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.check.json && tsc -p tsconfig.test.json",
     "test:contracts": "node scripts/run-contract-tests.mjs"
   },
   "keywords": [

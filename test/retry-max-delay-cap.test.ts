@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { executeWithJitterRetry } from '../src/index.js';
 
 describe('executeWithJitterRetry configured delay cap', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it('never schedules above maxDelayMs even when exponential growth is larger', async () => {
     const delays: number[] = [];

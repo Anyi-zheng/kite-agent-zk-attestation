@@ -3,11 +3,11 @@ import { SnarkRecursionOptimizer } from '../src/optimizer.js';
 import type { AgentExecutionProof } from '../src/types.js';
 
 const proof = (epoch: bigint): AgentExecutionProof => ({
-  agentId: '0x' + '11'.repeat(32),
-  stateHash: '0x' + '22'.repeat(32),
+  agentId: `0x${'11'.repeat(32)}`,
+  stateHash: `0x${'22'.repeat(32)}`,
   computationEpoch: epoch,
-  x402ReceiptHash: '0x' + '33'.repeat(32),
-  zkProof: '0x' + '12'.repeat(32),
+  x402ReceiptHash: `0x${'33'.repeat(32)}`,
+  zkProof: `0x${'12'.repeat(32)}`,
 });
 
 /** An array whose middle slot is a hole, representing malformed JSON/array input. */

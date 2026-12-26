@@ -4,13 +4,13 @@ import { BatchAttestationPipeline } from '../src/pipeline.js';
 import { KiteZKAttestationRelay } from '../src/attestation.js';
 import { KITE_TESTNET_CONFIG, type AgentExecutionProof } from '../src/types.js';
 
-const lower = ('0x' + 'aa'.repeat(32)) as Hex;
-const upper = ('0x' + 'AA'.repeat(32)) as Hex;
+const lower = (`0x${'aa'.repeat(32)}`) as Hex;
+const upper = (`0x${'AA'.repeat(32)}`) as Hex;
 const proofAt = (agentId: Hex, computationEpoch: bigint): AgentExecutionProof => ({
   agentId,
-  stateHash: '0x' + '11'.repeat(32),
+  stateHash: `0x${'11'.repeat(32)}`,
   computationEpoch,
-  x402ReceiptHash: '0x' + '22'.repeat(32),
+  x402ReceiptHash: `0x${'22'.repeat(32)}`,
   zkProof: '0x1234',
 });
 
