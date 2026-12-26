@@ -26,6 +26,11 @@ describe('validateSessionHealth in newer telemetry modules', () => {
     expect(validate(heartbeat(90, -1))).toBe(false);
   });
 
+  it.each(validators)('%s rejects fractional channel counts', (_id, validate) => {
+    expect(validate(heartbeat(99.8, 1.5))).toBe(false);
+    expect(validate(heartbeat(99.8, 0.5))).toBe(false);
+  });
+
   it.each(validators)('%s returns false for malformed inputs instead of throwing', (_id, validate) => {
     for (const input of [null, undefined, {}, [], { metrics: null }, { metrics: [] }, heartbeat('95', 4), heartbeat(95, '4')]) {
       expect(validate(input as never)).toBe(false);
