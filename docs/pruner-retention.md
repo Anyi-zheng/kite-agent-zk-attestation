@@ -13,6 +13,10 @@ original order.
   with OR, not AND. A record is pruned when it is older than `maxAgeMs`
   (`now - anchoredTimestamp > maxAgeMs`, defaulting to `defaultMaxAgeMs`) or
   when `epoch < retentionEpochThreshold`. Exceeding either limit is enough.
+  `maxAgeMs` must be a non-negative finite number when provided, and a
+  `retentionEpochThreshold` must be a non-negative bigint no greater than
+  `2^256 - 1` (the uint256 maximum). `targetAgentIds` entries must be
+  whole-byte hex strings (`0x` followed by an even number of hex digits).
 - Age equality is retained, and future timestamps are retained because their
   computed age is not greater than `maxAgeMs`.
 - `prunedEpochs` lists one `{ agentId, epoch }` item per pruned record in archive
@@ -22,7 +26,8 @@ original order.
   neither `prune` nor `previewPrune` evicts entries by capacity.
 
 Validation of the filter runs before the archive is modified, so an invalid
-filter throws without pruning or previewing any record.
+filter (including an out-of-range `retentionEpochThreshold`) throws without
+pruning or previewing any record.
 
 `test/pruner-filter-combination.test.ts` locks the whitelist scope, the OR
 combination of age and epoch limits, and the age boundary.
