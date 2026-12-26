@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 
+type Heartbeat = {
+  sessionId: string;
+  account: string;
+  timestamp: string;
+  metrics: { healthScore: number; latencyMs: number; activeChannels: number };
+};
+
 type TelemetryModule = {
-  recordActiveSession: () => {
-    sessionId: string;
-    account: string;
-    timestamp: string;
-    metrics: { healthScore: number; latencyMs: number; activeChannels: number };
-  };
+  recordActiveSession: () => Heartbeat;
+  validateSessionHealth: (heartbeat: Heartbeat) => boolean;
   default: () => unknown;
 };
 
@@ -34,6 +37,8 @@ describe('generated telemetry modules', () => {
     expect(heartbeat.metrics.latencyMs).toBeLessThan(100);
     expect(heartbeat.metrics.healthScore).toBe(99.8);
     expect(heartbeat.metrics.activeChannels).toBe(4);
+    expect(module.validateSessionHealth).toBeTypeOf('function');
+    expect(module.validateSessionHealth(heartbeat)).toBe(true);
     expect(module.default).toBe(module.recordActiveSession);
   });
 });
