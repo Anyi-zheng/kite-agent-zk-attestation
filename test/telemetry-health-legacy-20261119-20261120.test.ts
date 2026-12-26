@@ -27,6 +27,9 @@ describe.each(modules)('legacy telemetry %s session health', (_label, telemetry)
     ['string score', { metrics: { healthScore: '99', activeChannels: 4 } }],
     ['string channels', { metrics: { healthScore: 99, activeChannels: '4' } }],
     ['boolean channels', { metrics: { healthScore: 99, activeChannels: true } }],
+    ['fractional channels', { metrics: { healthScore: 95, activeChannels: 4.5 } }],
+    ['non-finite channels', { metrics: { healthScore: 95, activeChannels: Number.NaN } }],
+    ['infinite channels', { metrics: { healthScore: 95, activeChannels: Number.POSITIVE_INFINITY } }],
   ])('rejects invalid metrics: %s', (_case, heartbeat) => {
     expect(telemetry.validateSessionHealth(heartbeat)).toBe(false);
   });
