@@ -21,6 +21,8 @@ describe('SnarkRecursionOptimizer proof validation', () => {
     ['non-bigint epoch', { computationEpoch: 1 }],
     ['malformed agent ID', { agentId: '0x12' }],
     ['missing state hash', { stateHash: undefined }],
+    ['non-hex proof payload', { zkProof: '0xzz' }],
+    ['negative epoch', { computationEpoch: -1n }],
   ])('rejects %s in evaluateCompression and foldProofs', (_label, override) => {
     const malformed = { ...validProof, ...override } as unknown as AgentExecutionProof;
 
