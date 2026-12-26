@@ -16,6 +16,8 @@ contract MockGroth16Verifier is IKiteVerifier {
 
     constructor() {
         owner = msg.sender;
+        // Record the initial acceptance state so indexers can rebuild it from logs alone.
+        emit ShouldPassUpdated(shouldPass);
     }
 
     modifier onlyOwner() {
