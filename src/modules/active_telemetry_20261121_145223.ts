@@ -36,7 +36,7 @@ export function validateSessionHealth(hb: unknown): boolean {
     Number.isFinite(healthScore) &&
     healthScore >= 90 &&
     typeof activeChannels === 'number' &&
-    Number.isFinite(activeChannels) &&
+    Number.isInteger(activeChannels) &&
     activeChannels > 0
   );
 }
