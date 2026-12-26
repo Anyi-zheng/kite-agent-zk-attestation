@@ -131,4 +131,16 @@ describe('examples/inspect-testnet', () => {
       inspectAttestationContract(client, { config: KITE_TESTNET_CONFIG, fromBlock: 1n }),
     ).rejects.toThrow(RangeError);
   });
+
+  it('rejects rpcUrl values containing whitespace or control characters', () => {
+    for (const rpcUrl of [
+      ' https://rpc.example.invalid',
+      'https://rpc.example.invalid ',
+      'https://rpc.example.invalid\n',
+      'https://rpc.example.invalid\t',
+      'https://rpc.example.invalid/\tpath',
+    ]) {
+      expect(() => parseInspectArgs(['--rpc-url', rpcUrl], NETWORKS)).toThrow(/whitespace or control characters/);
+    }
+  });
 });
