@@ -11,11 +11,13 @@ The constructor takes `defaultMaxAgeMs` (default `86_400_000`, a non-negative
 finite number) and an optional `maxRetainedCapacity` (a positive safe integer).
 
 Each `recordAttestation(entry)` validates its input before copying it into the
-archive. `agentId` and `attestationDigest` must be `0x`-prefixed hex strings,
-`epoch` must be a bigint from `1` through `2^256 - 1`, and `anchoredTimestamp`
-must be a positive finite number. Returned records are copies, so changing a
-record returned by `getRecords()` or `getRecordsByAgent()` does not affect the
-archive. Agent lookups are case-insensitive.
+archive. `agentId` and `attestationDigest` must be non-empty whole-byte
+`0x`-prefixed hex strings (an even number of hex digits, so `0x` and odd-length
+values such as `0x123` are rejected), `epoch` must be a bigint from `1` through
+`2^256 - 1`, and `anchoredTimestamp` must be a positive finite number. Returned
+records are copies, so changing a record returned by `getRecords()` or
+`getRecordsByAgent()` does not affect the archive. Agent lookups are
+case-insensitive.
 
 When `maxRetainedCapacity` is set, recording beyond the limit evicts the entry
 with the smallest `anchoredTimestamp`. If several entries share that timestamp,
@@ -28,9 +30,9 @@ older than every retained entry is evicted immediately.
   finite number. An entry expires by age only when
   `now - anchoredTimestamp > maxAgeMs`; an entry exactly at the boundary is
   retained, and future timestamps are retained.
-- `retentionEpochThreshold` must be a non-negative bigint. Entries with
-  `epoch < retentionEpochThreshold` are expired by epoch; entries at or above
-  the threshold are not.
+- `retentionEpochThreshold` must be a non-negative bigint no greater than
+  `2^256 - 1`. Entries with `epoch < retentionEpochThreshold` are expired by
+  epoch; entries at or above the threshold are not.
 - `targetAgentIds` is an optional whitelist of hex agent IDs matched
   case-insensitively. Only entries for a listed agent are eligible for
   pruning; other agents are retained regardless of age or epoch. An empty
