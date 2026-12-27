@@ -48,6 +48,18 @@ describe('rejection result metadata', () => {
     expect(relay.knownAgentCount()).toBe(0);
   });
 
+  it.each([
+    ['number 1', 1],
+    ['string "true"', 'true'],
+    ['plain object', {}],
+  ])('keeps the digest and identity when the verifier returns truthy %s', async (_label, value) => {
+    const relay = new KiteZKAttestationRelay(undefined, (() => value) as never);
+    const rejected = await relay.verifyAttestationProof(proofAt());
+    expectComputedMetadata(relay, rejected);
+    expect(rejected.rejectionReason).toBe('Proof verification failed');
+    expect(relay.knownAgentCount()).toBe(0);
+  });
+
   it('keeps the digest and identity when no verifier is configured', async () => {
     const relay = new KiteZKAttestationRelay();
     const rejected = await relay.verifyAttestationProof(proofAt());

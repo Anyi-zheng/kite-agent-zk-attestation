@@ -15,9 +15,10 @@ mean that the payload never reached proof validation.
 
 ## Rejection after schema validation
 
-Epoch rollback or replay, a missing verifier, a verifier that returns false and
-a verifier that throws all return `valid: false` with the digest computed from
-the submitted proof plus that proof's parsed `epoch` and `agentId`.
+Epoch rollback or replay, a missing verifier, a verifier that returns false or
+any other non-literal-`true` value, and a verifier that throws all return
+`valid: false` with the digest computed from the submitted proof plus that
+proof's parsed `epoch` and `agentId`.
 
 These values describe the rejected attempt and are safe to log or correlate
 with off-chain records. They do not mean the proof was accepted: the epoch
