@@ -54,11 +54,6 @@ npm run test
 npm run build
 ```
 
-Run `npm test -- test/verify-inclusion-example.test.ts` to check the disclosure
-CLI. If `dist/index.js` is absent the test builds it with the project's local
-TypeScript compiler. After source changes, rebuild an existing dist with
-`npm run build` before checking the CLI.
-
 To verify the package a consumer receives, run `npm run test:package` after
 `npm ci`. The check packs a clean copy without `dist/`, installs the tarball
 offline with install scripts disabled, then compiles and runs a TypeScript
@@ -68,6 +63,11 @@ existing build untouched.
 The package includes the compiled SDK, source, contracts, docs, assets and
 examples. Keep local reports at the repository root, outside these directories.
 The package check verifies that a root `preview.json` and `.env.local` stay local.
+
+Run `npm test -- test/verify-inclusion-example.test.ts` to check the disclosure
+CLI. If `dist/index.js` is absent the test builds it with the project's local
+TypeScript compiler. After source changes, rebuild an existing dist with
+`npm run build` before checking the CLI.
 
 The lint command uses the project's local ESLint and the recommended JavaScript
 and TypeScript rules for `src/**/*.ts`, with warnings treated as failures.
