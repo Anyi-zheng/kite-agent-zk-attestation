@@ -37,6 +37,12 @@ export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
     healthScore >= 90 &&
     typeof activeChannels === 'number' &&
     Number.isInteger(activeChannels) &&
-    activeChannels > 0
+    activeChannels > 0 &&
+    hasValidLatency(metrics as { latencyMs?: unknown })
   );
+}
+
+function hasValidLatency(metrics: { latencyMs?: unknown }): boolean {
+  const latencyMs = metrics.latencyMs;
+  return typeof latencyMs === 'number' && Number.isFinite(latencyMs) && latencyMs >= 0;
 }
