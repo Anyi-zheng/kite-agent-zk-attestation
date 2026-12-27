@@ -44,14 +44,25 @@ export async function executeWithJitterRetry<T>(
       attempt++;
       if (attempt > maxRetries) throw err;
       if (shouldRetry) {
+        const predicateSignal = (options as RetryOptions & { signal?: AbortSignal }).signal;
+        const throwIfPredicateAborted = (): void => {
+          if (!predicateSignal?.aborted) return;
+          const reason = predicateSignal.reason;
+          if (reason !== undefined) throw reason;
+          const abortError = new Error('The operation was aborted');
+          abortError.name = 'AbortError';
+          throw abortError;
+        };
         let retry: unknown;
         try {
           // Await the predicate so an async result cannot be mistaken for a truthy promise.
           retry = await shouldRetry(err, attempt);
         } catch {
+          throwIfPredicateAborted();
           // A faulty predicate must not mask the operation's own failure.
           throw err;
         }
+        throwIfPredicateAborted();
         // Only a literal true permits another attempt; non-boolean return values stop.
         if (retry !== true) throw err;
       }
