@@ -79,6 +79,11 @@ Windows and Linux without switching to floating dependency resolution; existing
 package versions and integrity values are preserved.
 Preserve this optional marker when regenerating the bundled dependency metadata.
 
+Run `npm run test:contracts` for the local EVM suite. Each test file loads
+a Solidity compiler and an in-process chain, so the runner limits concurrent
+files to two (one on machines with at most two available CPUs). To run serially
+or choose another limit, use `npm run test:contracts -- --test-concurrency=1`.
+
 ---
 
 ## 📜 Smart Contract Interface

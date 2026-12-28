@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 
 const directory = fileURLToPath(new URL('../test-contracts/', import.meta.url));
@@ -14,7 +15,14 @@ if (files.length === 0) {
   console.error('No EVM contract test files found.');
   process.exitCode = 1;
 } else {
-  const result = spawnSync(process.execPath, ['--test', ...process.argv.slice(2), ...files], {
+  // Each file starts its own Solidity compiler and local EVM. Bound peak memory
+  // without increasing Node's default parallelism on small machines.
+  const args = process.argv.slice(2);
+  if (!args.some(arg => arg === '--test-concurrency' || arg.startsWith('--test-concurrency='))) {
+    const workers = Math.min(2, Math.max(1, availableParallelism() - 1));
+    args.unshift(`--test-concurrency=${workers}`);
+  }
+  const result = spawnSync(process.execPath, ['--test', ...args, ...files], {
     stdio: 'inherit',
   });
   if (result.error) console.error('Unable to start contract tests:', result.error.message);
