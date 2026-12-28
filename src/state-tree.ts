@@ -50,6 +50,11 @@ export function verifyInclusionPathAtIndex(
 ): boolean {
   if (!Array.isArray(path) || !Number.isSafeInteger(leafCount) || leafCount < 1 ||
       !Number.isSafeInteger(index) || index < 0 || index >= leafCount) return false;
+  // Snapshot the disclosure length before reading any step: reject paths deeper
+  // than a bytes32 tree can be, and keep later side effects from changing the
+  // expected path length used for the exactness check.
+  const pathLength = path.length;
+  if (pathLength > MAX_MERKLE_DEPTH) return false;
 
   // Only real siblings consume steps. A final unpaired node advances unchanged.
   const checked: MerkleStep[] = [];
@@ -63,7 +68,7 @@ export function verifyInclusionPathAtIndex(
     }
     index = Math.floor(index / 2);
   }
-  return checked.length === path.length && verifyInclusionPath(action, checked, root);
+  return checked.length === pathLength && verifyInclusionPath(action, checked, root);
 }
 
 /**
