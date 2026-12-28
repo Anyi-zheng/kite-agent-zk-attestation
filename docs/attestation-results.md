@@ -31,5 +31,9 @@ as the registry's `anchorAttestation`, so accepted values can be compared with
 on-chain attestation IDs.
 
 Schema failures are the only results that use zero sentinels; later rejections
-always keep the submitted identity. `test/attestation-result-metadata.test.ts`
-locks this split.
+always keep the submitted identity. Only a zero `agentId` or `stateHash` is a
+reserved sentinel that the schema rejects; a proof with a zero
+`x402ReceiptHash` stays valid, matching the registry, and its digest and
+fourth verifier public input both carry that zero bytes32.
+`test/attestation-result-metadata.test.ts` locks the rejection metadata split,
+and `test/proof-schema-x402-receipt.test.ts` locks the receipt-hash boundary.
