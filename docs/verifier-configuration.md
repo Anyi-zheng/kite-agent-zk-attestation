@@ -15,6 +15,15 @@ These source changes do not upgrade an existing deployment or establish the
 provenance of addresses in the README. Existing deployments need a separately
 reviewed migration. No live-chain transaction is part of this proposal.
 
+## Submitter authorization
+
+Before advancing an epoch or invoking the verifier, `anchorAttestation` requires
+the caller to be the agent's registered operator when one is set, or the owner
+when no operator is registered. Registering an operator is owner-only, and
+clearing it with `setAgentOperator(agentId, address(0))` restores owner-only
+submission. Unauthorized callers revert with `Unauthorized` before the epoch
+check.
+
 ## Epoch monotonicity
 
 Each `agentId` has its own latest epoch. `anchorAttestation` reverts with
