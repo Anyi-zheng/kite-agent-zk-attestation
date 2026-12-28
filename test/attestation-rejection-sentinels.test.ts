@@ -27,4 +27,30 @@ describe('KiteZKAttestationRelay schema rejection result', () => {
       )
     ).not.toThrow();
   });
+
+  it.each([
+    ['zero epoch', 0n],
+    ['epoch above uint256', 2n ** 256n],
+  ])('returns zero sentinels for %s before calling the verifier', async (_label, computationEpoch) => {
+    let verifierCalls = 0;
+    const guardedRelay = new KiteZKAttestationRelay(undefined, () => {
+      verifierCalls++;
+      return true;
+    });
+    const result = await guardedRelay.verifyAttestationProof({
+      agentId: '0x' + '11'.repeat(32),
+      stateHash: '0x' + '22'.repeat(32),
+      computationEpoch,
+      x402ReceiptHash: '0x' + '33'.repeat(32),
+      zkProof: '0x1234',
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.rejectionReason).toMatch(/^Schema validation failed: computationEpoch/);
+    expect(result.attestationDigest).toBe(zeroHash);
+    expect(result.agentId).toBe(zeroHash);
+    expect(result.epoch).toBe(0n);
+    expect(verifierCalls).toBe(0);
+    expect(guardedRelay.knownAgentCount()).toBe(0);
+  });
 });
