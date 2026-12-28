@@ -97,12 +97,28 @@ export class KiteZKAttestationRelay {
   }
 
   /**
+   * Reads and validates a proof for digest/public-input encoding. A proof with
+   * throwing accessors or a revoked proxy is reported as invalid instead of
+   * leaking an arbitrary property-access error from a public boundary.
+   */
+  private parseProofOrThrowSafe(proof: unknown): AgentExecutionProof {
+    try {
+      return parseProofOrThrow(proof);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('Invalid attestation proof:')) {
+        throw error;
+      }
+      throw new Error('Invalid attestation proof: proof fields could not be read');
+    }
+  }
+
+  /**
    * Computes the deterministic keccak256 attestation digest.
    * Validates the proof shape first so malformed inputs fail with a clear message
    * instead of propagating low-level ABI encoding errors.
    */
   public computeAttestationDigest(proof: AgentExecutionProof): Hex {
-    const validated = parseProofOrThrow(proof);
+    const validated = this.parseProofOrThrowSafe(proof);
     return keccak256(
       encodePacked(
         ['bytes32', 'bytes32', 'uint256', 'bytes32'],
@@ -213,7 +229,7 @@ export class KiteZKAttestationRelay {
    * re-encoded as UTF-8 bytes in the uint256 slot.
    */
   public generateVerifierPublicInputs(proof: AgentExecutionProof): readonly [Hex, Hex, Hex, Hex] {
-    const validated = parseProofOrThrow(proof);
+    const validated = this.parseProofOrThrowSafe(proof);
     return [
       validated.agentId,
       validated.stateHash,
