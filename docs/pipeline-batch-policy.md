@@ -13,6 +13,10 @@ relay. Proofs after that point are not sent to the relay, so `totalProcessed`
 counts only the items reached before stopping.
 
 `strictEpochOrdering` is tracked independently per lowercased `agentId` and is
-evaluated before calling the relay. A local ordering rejection therefore does
-not invoke `verifyAttestationProof`, while a relay rejection still consumes the
-item and appears in the summary with the relay's metadata and rejection reason.
+evaluated for schema-valid proofs before calling the relay. Only a schema-valid
+proof can advance the in-batch epoch sequence for its agent; a malformed entry
+is still passed to the relay so its schema rejection is recorded and does not
+set the sequence watermark for later proofs. A local ordering rejection
+therefore does not invoke `verifyAttestationProof`, while a relay rejection
+still consumes the item and appears in the summary with the relay's metadata
+and rejection reason.
