@@ -4,7 +4,9 @@
 Constructing the relay without a second argument now returns an invalid result.
 Supply a verifier that checks the selected proof system and binds the proof to
 all four public inputs. A verifier returning false, throwing, or returning any
-value other than true leaves the epoch cache unchanged.
+value other than true leaves the epoch cache unchanged. On-chain anchoring is a
+separate step, and `anchorAttestation` accepts submissions only from the owner
+or the agent's registered operator.
 
 The proof schema also rejects a zero `agentId` or `stateHash`. The registry
 reserves both values as sentinels and reverts with `EmptyAgentId` or
