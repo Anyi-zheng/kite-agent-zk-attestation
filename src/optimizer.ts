@@ -27,7 +27,10 @@ const batchDomain = keccak256(stringToHex('kite-proof-batch-v1'));
 function checkedProof(raw: AgentExecutionProof): AgentExecutionProof {
   const parseResult = AgentExecutionProofSchema.safeParse(raw);
   if (!parseResult.success) {
-    const issues = parseResult.error.issues.map((i) => i.message).join(', ');
+    const issues = parseResult.error.issues.map(({ path, message }) => {
+      const field = path.join('.') || 'proof';
+      return message.startsWith(`${field} `) ? message : `${field}: ${message}`;
+    }).join(', ');
     throw new Error(`Invalid attestation proof: ${issues}`);
   }
   return parseResult.data;
