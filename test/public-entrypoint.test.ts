@@ -6,6 +6,7 @@ describe('public package entrypoint', () => {
     expect(api.KiteZKAttestationRelay).toBeTypeOf('function');
     expect(api.AgentStateTree).toBeTypeOf('function');
     expect(api.verifyInclusionPath).toBeTypeOf('function');
+    expect(api.verifyInclusionPathAtIndex).toBeTypeOf('function');
     expect(api.BatchAttestationPipeline).toBeTypeOf('function');
     expect(api.SnarkRecursionOptimizer).toBeTypeOf('function');
     expect(api.AttestationPrunerDaemon).toBeTypeOf('function');
@@ -27,5 +28,15 @@ describe('public package entrypoint', () => {
       zkProof: '0x1234',
     };
     expect(api.AgentExecutionProofSchema.safeParse(proof).success).toBe(true);
+  });
+
+  it('verifies an indexed inclusion path through the exported helper', () => {
+    const leafA = ('0x' + '11'.repeat(32)) as `0x${string}`;
+    const leafB = ('0x' + '22'.repeat(32)) as `0x${string}`;
+    const tree = new api.AgentStateTree([leafA, leafB]);
+    const root = tree.getRoot();
+
+    expect(api.verifyInclusionPathAtIndex(leafA, tree.getInclusionPath(0), root, 0, 2)).toBe(true);
+    expect(api.verifyInclusionPathAtIndex(leafA, tree.getInclusionPath(0), root, 1, 2)).toBe(false);
   });
 });

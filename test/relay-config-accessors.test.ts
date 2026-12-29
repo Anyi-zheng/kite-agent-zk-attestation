@@ -44,4 +44,29 @@ describe('KiteZKAttestationRelay config accessors', () => {
     expect(reads).toEqual({ name: 1, chainId: 1, rpcUrl: 1, contractAddress: 1, facilitatorUrl: 1 });
     expect(relay.getNetworkConfig()).toEqual(KITE_TESTNET_CONFIG);
   });
+
+  it('snapshots only the declared network config fields and drops unknown properties', () => {
+    const input = { ...KITE_TESTNET_CONFIG, debug: true };
+    const relay = new KiteZKAttestationRelay(input, () => true);
+    const config = relay.getNetworkConfig();
+
+    expect(config).toEqual(KITE_TESTNET_CONFIG);
+    expect(Object.keys(config).sort()).toEqual([
+      'chainId',
+      'contractAddress',
+      'facilitatorUrl',
+      'name',
+      'rpcUrl',
+    ]);
+  });
+
+  it('returns a fresh network config copy on every call', () => {
+    const relay = new KiteZKAttestationRelay(KITE_TESTNET_CONFIG, () => true);
+    const first = relay.getNetworkConfig();
+    const second = relay.getNetworkConfig();
+
+    expect(first).not.toBe(second);
+    first.rpcUrl = 'https://mutated.example';
+    expect(second).toEqual(KITE_TESTNET_CONFIG);
+  });
 });
