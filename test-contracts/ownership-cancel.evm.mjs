@@ -51,6 +51,13 @@ test('cancelling an ownership nomination clears the candidate and emits no trans
       addressEqual(await registry.read.pendingOwner(), candidate);
     });
 
+    await t.test('only the owner can cancel a pending nomination', async () => {
+      await unauthorized('transferOwnership', [zeroAddress], candidate);
+      await unauthorized('transferOwnership', [zeroAddress], replacement);
+      addressEqual(await registry.read.owner(), owner);
+      addressEqual(await registry.read.pendingOwner(), candidate);
+    });
+
     await t.test('transferring to address zero clears the candidate and emits only the cancellation event', async () => {
       const receipt = await send('transferOwnership', [zeroAddress], owner);
       const started = parseEventLogs({ abi: registry.abi, logs: receipt.logs, eventName: 'OwnershipTransferStarted' });
