@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { type Hex } from 'viem';
-import { AgentStateTree, verifyInclusionPath } from '../src/state-tree.js';
+import { AgentStateTree, verifyInclusionPath, verifyInclusionPathAtIndex } from '../src/state-tree.js';
 
 const leaf = (byte: string): Hex => ('0x' + byte.repeat(32)) as Hex;
 const upperOf = (digest: Hex): Hex => ('0x' + digest.slice(2).toUpperCase()) as Hex;
@@ -28,5 +28,16 @@ describe('state tree hex-case normalization', () => {
     tree.insertActionLeaf(upperOf(leaves[2]));
 
     expect(tree.getRoot()).toBe(new AgentStateTree(leaves).getRoot());
+  });
+
+  it('verifies an uppercase disclosure at the claimed index', () => {
+    const tree = new AgentStateTree(leaves);
+    const root = tree.getRoot();
+    const upperPath = tree.getInclusionPath(1).map(step => ({ ...step, hash: upperOf(step.hash) }));
+
+    expect(verifyInclusionPathAtIndex(upperOf(leaves[1]), upperPath, upperOf(root), 1, leaves.length))
+      .toBe(true);
+    expect(verifyInclusionPathAtIndex(upperOf(leaves[1]), upperPath, upperOf(root), 0, leaves.length))
+      .toBe(false);
   });
 });
