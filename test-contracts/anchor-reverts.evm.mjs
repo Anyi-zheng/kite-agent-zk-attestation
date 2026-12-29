@@ -47,9 +47,17 @@ test('failed anchors revert with precise errors and leave registry state untouch
     const callAnchor = (epoch) => provider.request({ method: 'eth_call', params: [{ from: owner, to: registry.address,
       data: encodeFunctionData({ abi: registry.abi, functionName: 'anchorAttestation', args: [agentId, stateHash, epoch, receiptHash, proof] }) }, 'latest'] });
 
+    const anchoredEventCount = async () => (await publicClient.getContractEvents({
+      address: registry.address,
+      abi: registry.abi,
+      eventName: 'AttestationAnchored',
+      fromBlock: 0n,
+    })).length;
+
     const anchored = await publicClient.waitForTransactionReceipt({ hash: await registry.write.anchorAttestation(
       [agentId, stateHash, 1n, receiptHash, proof], { account: owner, gas: 500_000n }) });
     assert.equal(anchored.status, 'success');
+    assert.equal(await anchoredEventCount(), 1);
 
     await t.test('a verifier rejection surfaces as InvalidProof and writes no record', async () => {
       await publicClient.waitForTransactionReceipt({ hash: await verifier.write.setShouldPass([false], { account: owner }) });
@@ -60,6 +68,7 @@ test('failed anchors revert with precise errors and leave registry state untouch
       const raw = await registry.read.attestations([digest]);
       const timestamp = Array.isArray(raw) ? raw[3] : raw.timestamp;
       assert.equal(timestamp, 0n);
+      assert.equal(await anchoredEventCount(), 1);
       await publicClient.waitForTransactionReceipt({ hash: await verifier.write.setShouldPass([true], { account: owner }) });
     });
 
@@ -73,6 +82,7 @@ test('failed anchors revert with precise errors and leave registry state untouch
       const expected = encodeErrorResult({ abi: registry.abi, errorName: 'StaleComputationEpoch', args: [0n, 1n] });
       await assert.rejects(callAnchor(0n), error => error.data === expected);
       assert.equal(await registry.read.agentLatestEpoch([agentId]), 1n);
+      assert.equal(await anchoredEventCount(), 1);
     });
 
     await t.test('failed attempts do not consume the next valid epoch', async () => {
@@ -80,6 +90,7 @@ test('failed anchors revert with precise errors and leave registry state untouch
         [agentId, stateHash, 2n, receiptHash, proof], { account: owner, gas: 500_000n }) });
       assert.equal(receipt.status, 'success');
       assert.equal(await registry.read.agentLatestEpoch([agentId]), 2n);
+      assert.equal(await anchoredEventCount(), 2);
     });
   } finally {
     await provider.disconnect();
