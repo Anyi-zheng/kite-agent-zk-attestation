@@ -4,7 +4,7 @@ import recordActiveSession, {
   type ActiveSessionHeartbeat,
 } from '../src/modules/active_telemetry_20261128_213839.js';
 
-const healthy = (overrides: { healthScore?: unknown; activeChannels?: unknown } = {}): ActiveSessionHeartbeat =>
+const healthy = (overrides: { healthScore?: unknown; latencyMs?: unknown; activeChannels?: unknown } = {}): ActiveSessionHeartbeat =>
   ({
     sessionId: 'sess-test',
     account: 'Anyi-zheng',
@@ -38,6 +38,18 @@ describe('validateSessionHealth in the 20261128 telemetry module', () => {
       expect(validateSessionHealth(healthy({ activeChannels }))).toBe(false);
     }
   );
+
+  it.each([-1, -0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, '50', null, undefined])(
+    'rejects invalid latencyMs %s',
+    (latencyMs) => {
+      expect(validateSessionHealth(healthy({ latencyMs }))).toBe(false);
+    }
+  );
+
+  it('accepts zero latency at the inclusive boundary', () => {
+    expect(validateSessionHealth(healthy({ latencyMs: 0 }))).toBe(true);
+    expect(validateSessionHealth(healthy({ latencyMs: 42 }))).toBe(true);
+  });
 
   it.each([null, undefined, {}, [], { metrics: null }, { metrics: [] }, { metrics: 'healthy' }])(
     'returns false instead of throwing for malformed input %j',
