@@ -65,6 +65,11 @@ test('replaced ownership candidates lose authority on a private, in-process EVM'
       addressEqual(await registry.read.pendingOwner(), replacement);
       assert.equal(parseEventLogs({ abi: registry.abi, logs: receipt.logs, eventName: 'OwnershipTransferred' }).length, 0);
     });
+    await t.test('a superseded candidate cannot cancel the replacement nomination', async () => {
+      await unauthorized('transferOwnership', [zeroAddress], first);
+      addressEqual(await registry.read.owner(), owner);
+      addressEqual(await registry.read.pendingOwner(), replacement);
+    });
     await t.test('the superseded candidate cannot accept or administer the registry', async () => {
       // 精确匹配Unauthorized，避免无关revert或未等待的交易掩盖权限回归。
       await unauthorized('acceptOwnership', [], first);
