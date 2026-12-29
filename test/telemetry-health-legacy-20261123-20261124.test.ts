@@ -45,6 +45,13 @@ describe('legacy telemetry session health (20261123-145906/20261124-105900)', ()
     expect(validate(heartbeat(90, -1))).toBe(false);
   });
 
+  it.each(validators)('rejects non-integer activeChannels in %s', (_label, validate) => {
+    for (const channels of [0.5, 1.5, 4.5]) {
+      expect(validate(heartbeat(95, channels))).toBe(false);
+    }
+    expect(validate(heartbeat(95, 4))).toBe(true);
+  });
+
   it.each(validators)('rejects non-finite numeric values in %s', (_label, validate) => {
     expect(validate(heartbeat(Number.NaN, 4))).toBe(false);
     expect(validate(heartbeat(Number.POSITIVE_INFINITY, 4))).toBe(false);
