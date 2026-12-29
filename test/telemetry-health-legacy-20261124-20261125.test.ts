@@ -53,4 +53,10 @@ describe.each(modules)('legacy telemetry session health (%s)', (_label, record, 
       expect(validate(input as never)).toBe(false);
     }
   );
+
+  it('rejects arrays masquerading as heartbeat or metrics objects', () => {
+    const arrayMetrics = Object.assign([], healthy().metrics);
+    expect(validate(Object.assign([], healthy(), { metrics: arrayMetrics }) as never)).toBe(false);
+    expect(validate({ ...healthy(), metrics: arrayMetrics } as never)).toBe(false);
+  });
 });

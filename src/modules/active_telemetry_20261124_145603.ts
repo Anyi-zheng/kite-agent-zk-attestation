@@ -26,11 +26,11 @@ export function recordActiveSession(): ActiveSessionHeartbeat {
 
 export default recordActiveSession;
 
-export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
-  if (typeof hb !== 'object' || hb === null) return false;
-  const metrics = (hb as Partial<ActiveSessionHeartbeat>).metrics;
-  if (typeof metrics !== 'object' || metrics === null) return false;
-  const { healthScore, activeChannels } = metrics as Partial<ActiveSessionHeartbeat['metrics']>;
+export function validateSessionHealth(hb: unknown): boolean {
+  if (typeof hb !== 'object' || hb === null || Array.isArray(hb)) return false;
+  const metrics = (hb as { metrics?: unknown }).metrics;
+  if (typeof metrics !== 'object' || metrics === null || Array.isArray(metrics)) return false;
+  const { healthScore, activeChannels } = metrics as { healthScore?: unknown; activeChannels?: unknown };
   return (
     typeof healthScore === 'number' &&
     Number.isFinite(healthScore) &&
