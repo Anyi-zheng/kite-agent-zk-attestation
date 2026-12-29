@@ -4,7 +4,9 @@
 Constructing the relay without a second argument now returns an invalid result.
 Supply a verifier that checks the selected proof system and binds the proof to
 all four public inputs. A verifier returning false, throwing, or returning any
-value other than true leaves the epoch cache unchanged.
+value other than true leaves the epoch cache unchanged. Synchronous throws and
+rejected promises are treated alike as `Proof verifier unavailable`, including
+non-`Error` rejection values.
 
 The proof schema also rejects a zero `agentId` or `stateHash`. The registry
 reserves both values as sentinels and reverts with `EmptyAgentId` or
