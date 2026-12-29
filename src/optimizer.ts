@@ -50,6 +50,10 @@ export function computeBatchCommitment(proofDigests: readonly Hex[]): Hex {
   const count = proofDigests.length;
   const validated: Hex[] = [];
   for (let i = 0; i < count; i++) {
+    // Require own slots so sparse holes cannot inherit values from Array.prototype.
+    if (!Object.hasOwn(proofDigests, i)) {
+      throw new TypeError('proofDigests must not contain empty slots');
+    }
     const digest: Hex = proofDigests[i];
     if (typeof digest !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(digest)) {
       throw new TypeError('Expected a 32-byte proof digest');
