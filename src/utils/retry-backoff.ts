@@ -35,15 +35,14 @@ function waitForDelay(ms: number, signal?: AbortSignal): Promise<void> {
       reject(abortReason(signal));
       return;
     }
-    let timer: ReturnType<typeof setTimeout>;
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
     const onAbort = () => {
       clearTimeout(timer);
       reject(abortReason(signal));
     };
-    timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
     signal.addEventListener('abort', onAbort, { once: true });
   });
 }
