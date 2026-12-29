@@ -83,6 +83,7 @@ describe('examples/inspect-testnet', () => {
           case 'pendingOwner': return ZERO_ADDR;
           case 'verifier': return SAMPLE_VERIFIER;
           case 'agentLatestEpoch': return largeEpoch;
+          case 'agentOperator': return ZERO_ADDR;
           default: throw new Error(`Unexpected call: ${functionName}`);
         }
       },
@@ -112,7 +113,11 @@ describe('examples/inspect-testnet', () => {
     expect(report.chainId).toBe('2368');
     expect(report.owner).toBe(SAMPLE_OWNER);
     expect(report.verifier).toBe(SAMPLE_VERIFIER);
-    expect(report.agent).toEqual({ agentId: SAMPLE_AGENT, latestEpoch: '9007199254740993' });
+    expect(report.agent).toEqual({
+      agentId: SAMPLE_AGENT,
+      latestEpoch: '9007199254740993',
+      operator: ZERO_ADDR,
+    });
     expect(report.events).toEqual([
       {
         blockNumber: '245',
@@ -125,6 +130,34 @@ describe('examples/inspect-testnet', () => {
         x402ReceiptHash: receiptHash,
       },
     ]);
+  });
+
+  it('reports registered non-zero agentOperator when inspecting an agent', async () => {
+    const operator = '0x3333333333333333333333333333333333333333';
+    const client = {
+      getBlockNumber: async () => 300n,
+      getBytecode: async () => '0x60806040',
+      readContract: async ({ functionName }: { functionName: string }) => {
+        switch (functionName) {
+          case 'chainId': return 2368n;
+          case 'owner': return SAMPLE_OWNER;
+          case 'pendingOwner': return ZERO_ADDR;
+          case 'verifier': return SAMPLE_VERIFIER;
+          case 'agentLatestEpoch': return 5n;
+          case 'agentOperator': return operator;
+          default: throw new Error(`Unexpected call: ${functionName}`);
+        }
+      },
+    };
+    const report = await inspectAttestationContract(client, {
+      config: KITE_TESTNET_CONFIG,
+      agentId: SAMPLE_AGENT,
+    });
+    expect(report.agent).toEqual({
+      agentId: SAMPLE_AGENT,
+      latestEpoch: '5',
+      operator,
+    });
   });
 
   it('rejects out-of-bounds or oversized log query block ranges', async () => {

@@ -16,6 +16,7 @@ const ATTESTATION_READ_ABI = parseAbi([
   'function pendingOwner() view returns (address)',
   'function verifier() view returns (address)',
   'function agentLatestEpoch(bytes32 agentId) view returns (uint256)',
+  'function agentOperator(bytes32 agentId) view returns (address)',
   'event AttestationAnchored(bytes32 indexed attestationHash, bytes32 indexed agentId, bytes32 stateHash, uint256 computationEpoch, address indexed attestor, bytes32 x402ReceiptHash)',
 ]);
 
@@ -167,15 +168,24 @@ async function inspectAttestationContract(client, options) {
   };
 
   if (agentId !== undefined) {
-    const latestEpoch = await client.readContract({
-      address: config.contractAddress,
-      abi: ATTESTATION_READ_ABI,
-      functionName: 'agentLatestEpoch',
-      args: [agentId],
-    });
+    const [latestEpoch, operator] = await Promise.all([
+      client.readContract({
+        address: config.contractAddress,
+        abi: ATTESTATION_READ_ABI,
+        functionName: 'agentLatestEpoch',
+        args: [agentId],
+      }),
+      client.readContract({
+        address: config.contractAddress,
+        abi: ATTESTATION_READ_ABI,
+        functionName: 'agentOperator',
+        args: [agentId],
+      }),
+    ]);
     result.agent = {
       agentId,
       latestEpoch: latestEpoch.toString(),
+      operator,
     };
   }
 
