@@ -57,7 +57,8 @@ export async function executeWithJitterRetry<T>(
   operation: () => T | Promise<T>,
   options: RetryOptions = {}
 ): Promise<T> {
-  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)
+    || Object.prototype.toString.call(options) !== '[object Object]') {
     throw new TypeError('options must be an object');
   }
   const { maxRetries = 3, baseDelayMs = 200, maxDelayMs = 3000, shouldRetry, signal } = options;
