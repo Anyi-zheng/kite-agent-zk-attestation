@@ -41,7 +41,12 @@ function isWholeByteHex(value: unknown): value is string {
 }
 
 function assertPruningFilter(filter: unknown): asserts filter is PruningFilter {
-  if (typeof filter !== 'object' || filter === null || Array.isArray(filter)) {
+  if (
+    typeof filter !== 'object' ||
+    filter === null ||
+    Array.isArray(filter) ||
+    Object.prototype.toString.call(filter) !== '[object Object]'
+  ) {
     throw new TypeError('filter must be an object');
   }
 }

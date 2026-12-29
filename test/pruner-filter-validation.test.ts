@@ -22,6 +22,22 @@ describe('AttestationPrunerDaemon filter validation', () => {
     }
   );
 
+  it.each([
+    ['a Date', new Date()],
+    ['a Map', new Map()],
+    ['a Set', new Set()],
+    ['a RegExp', /filter/],
+  ])('rejects %s instead of applying default retention rules', (_label, filter) => {
+    const daemon = new AttestationPrunerDaemon(1_000);
+    daemon.recordAttestation({ ...entry });
+
+    for (const run of [() => daemon.prune(filter as never), () => daemon.previewPrune(filter as never)]) {
+      expect(run).toThrow(TypeError);
+      expect(run).toThrow('filter must be an object');
+    }
+    expect(daemon.getRecordCount()).toBe(1);
+  });
+
   it('still accepts omitted and empty filters', () => {
     const daemon = new AttestationPrunerDaemon(86_400_000);
     daemon.recordAttestation({ ...entry, anchoredTimestamp: Date.now() });
