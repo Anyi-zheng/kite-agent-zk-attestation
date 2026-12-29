@@ -49,3 +49,18 @@ the four public inputs, in the same order as the TypeScript relay's
 A configured verifier must bind both the proof bytes and all four inputs. A mismatch
 in any of them must reject the anchor without writing a record or advancing the
 agent's latest epoch. `test-contracts/verifier-inputs.evm.mjs` locks this forwarding.
+
+## Reading this document
+
+When configuring a deployment, treat the sections above as a checklist:
+
+1. Deploy and audit a verifier that implements the expected proof system, then
+   point the registry at it with `setVerifier` (or the constructor argument).
+2. Confirm the verifier binds the proof bytes and all four public inputs in the
+   order listed under "Verifier inputs".
+3. Expect `InvalidVerifier` when the configured address has no code, and
+   `StaleComputationEpoch` when the submitted epoch is not strictly greater than
+   the agent's latest epoch; in both cases no record is written and the latest
+   epoch is unchanged.
+4. Remember that rotating the verifier only affects future anchors; already
+   anchored proofs remain recorded.
