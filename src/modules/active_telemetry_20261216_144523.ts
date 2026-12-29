@@ -30,13 +30,20 @@ export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
   if (typeof hb !== "object" || hb === null || Array.isArray(hb)) return false;
   const metrics = (hb as { metrics?: unknown }).metrics;
   if (typeof metrics !== "object" || metrics === null || Array.isArray(metrics)) return false;
-  const { healthScore, activeChannels } = metrics as { healthScore?: unknown; activeChannels?: unknown };
+  const { healthScore, activeChannels, latencyMs } = metrics as {
+    healthScore?: unknown;
+    activeChannels?: unknown;
+    latencyMs?: unknown;
+  };
   return (
     typeof healthScore === "number" &&
     Number.isFinite(healthScore) &&
     healthScore >= 90 &&
     typeof activeChannels === "number" &&
     Number.isFinite(activeChannels) &&
-    activeChannels > 0
+    activeChannels > 0 &&
+    typeof latencyMs === "number" &&
+    Number.isFinite(latencyMs) &&
+    latencyMs >= 0
   );
 }
