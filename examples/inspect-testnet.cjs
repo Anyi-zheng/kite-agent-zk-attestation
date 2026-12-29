@@ -103,6 +103,11 @@ function parseInspectArgs(argv, networks) {
   } catch {
     throw new Error('--rpc-url must be a valid HTTP(S) URL');
   }
+  // Match the relay's endpoint validation: URL constructors trim whitespace
+  // and strip control characters, so reject them before accepting the URL.
+  if (/[\u0000-\u001F\u007F-\u009F\s]/.test(rpcUrl)) {
+    throw new Error('--rpc-url must not contain whitespace or control characters');
+  }
   if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
     throw new Error('--rpc-url must be an HTTP(S) URL without embedded credentials');
   }
