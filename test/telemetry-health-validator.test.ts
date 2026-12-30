@@ -21,6 +21,8 @@ describe('validateSessionHealth', () => {
     ['non-integer channel count', { metrics: { healthScore: 99.8, latencyMs: 50, activeChannels: 4.5 } }],
     ['NaN health score', { metrics: { healthScore: Number.NaN, latencyMs: 50, activeChannels: 4 } }],
     ['negative latency', { metrics: { healthScore: 99.8, latencyMs: -1, activeChannels: 4 } }],
+    ['NaN latency', { metrics: { healthScore: 99.8, latencyMs: Number.NaN, activeChannels: 4 } }],
+    ['infinite latency', { metrics: { healthScore: 99.8, latencyMs: Number.POSITIVE_INFINITY, activeChannels: 4 } }],
   ])('rejects %s', (_label, heartbeat) => {
     expect(validateSessionHealth(heartbeat as ActiveSessionHeartbeat)).toBe(false);
   });
