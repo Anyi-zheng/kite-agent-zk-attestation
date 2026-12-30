@@ -37,7 +37,9 @@ to trust.
 ## Disclosing a single action
 
 Use `tree.getLeaf(index)` to read one original action digest in O(1) time
-without copying the leaves array. Pass the same zero-based index to
+without copying the leaves array. `getLeaf` and `getLeaves` preserve the hex
+casing supplied when each leaf was inserted, while hashing, roots, and
+inclusion paths treat hex digits case-insensitively. Pass the same zero-based index to
 `tree.getInclusionPath(index)` and send the digest and sibling steps to the reader.
 Start with the tagged leaf hash described above. For each step, use its
 position to place the sibling on the indicated side of the running hash,
