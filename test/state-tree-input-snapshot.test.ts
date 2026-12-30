@@ -50,4 +50,25 @@ describe('initial state-tree input snapshot', () => {
     // 首项已非法时立即退出，不为捕获快照而遍历剩余潜在大数组或触发后续 getter。
     expect(() => new AgentStateTree(input)).toThrow('32-byte');
   });
+
+  it('returns detached leaf snapshots that cannot change tree contents after appending', () => {
+    const tree = new AgentStateTree([first, second]);
+    const root = tree.getRoot();
+    const snapshot = tree.getLeaves();
+    const third = ('0x' + '33'.repeat(32)) as Hex;
+
+    expect(snapshot).not.toBe(tree.getLeaves());
+    snapshot[0] = second;
+    snapshot.push(third);
+    snapshot.length = 1;
+
+    expect(tree.getLeafCount()).toBe(2);
+    expect(tree.getLeaves()).toEqual([first, second]);
+    expect(tree.getRoot()).toBe(root);
+
+    tree.insertActionLeaf(third);
+    expect(snapshot).toEqual([second]);
+    expect(tree.getLeaves()).toEqual([first, second, third]);
+    expect(tree.getRoot()).toBe(new AgentStateTree([first, second, third]).getRoot());
+  });
 });
