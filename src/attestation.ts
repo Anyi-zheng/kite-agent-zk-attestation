@@ -57,6 +57,13 @@ export class KiteZKAttestationRelay {
     config: KiteNetworkConfig = KITE_TESTNET_CONFIG,
     private readonly verifyProof?: AttestationProofVerifier
   ) {
+    // Lock the constructor verifier so later instance assignment or deletion
+    // cannot swap or clear it after validation.
+    Object.defineProperty(this, 'verifyProof', {
+      value: verifyProof,
+      writable: false,
+      configurable: false,
+    });
     if (typeof config !== 'object' || config === null || Array.isArray(config)) {
       throw new TypeError('Network config must be an object');
     }
