@@ -27,9 +27,9 @@ export function recordActiveSession(): ActiveSessionHeartbeat {
 export default recordActiveSession;
 
 export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
-  if (typeof hb !== 'object' || hb === null) return false;
+  if (typeof hb !== 'object' || hb === null || Array.isArray(hb)) return false;
   const metrics = hb.metrics;
-  if (typeof metrics !== 'object' || metrics === null) return false;
+  if (typeof metrics !== 'object' || metrics === null || Array.isArray(metrics)) return false;
   const { healthScore, activeChannels } = metrics;
   return typeof healthScore === 'number'
     && Number.isFinite(healthScore)
