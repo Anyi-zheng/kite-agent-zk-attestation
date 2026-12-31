@@ -1,26 +1,34 @@
 import { describe, it, expect, vi } from 'vitest';
 import { executeWithJitterRetry } from '../src/index.js';
 
+const createFailingOperation = (failure: Error) => {
+  const operation = vi.fn().mockRejectedValue(failure);
+  return { operation, failure };
+};
+
 describe('executeWithJitterRetry attempt sequence', () => {
   it('passes 1-based attempts and stops consulting shouldRetry after the budget', async () => {
-    const failure = new Error('down');
-    const operation = vi.fn().mockRejectedValue(failure);
+    const { operation, failure } = createFailingOperation(new Error('down'));
     const attempts: number[] = [];
+    const shouldRetry = vi.fn((_error: unknown, attempt: number) => {
+      attempts.push(attempt);
+      return true;
+    });
 
     await expect(executeWithJitterRetry(operation, {
       maxRetries: 2,
       baseDelayMs: 0,
       maxDelayMs: 0,
-      shouldRetry: (_error, attempt) => { attempts.push(attempt); return true; },
+      shouldRetry,
     })).rejects.toBe(failure);
 
     expect(operation).toHaveBeenCalledTimes(3);
     expect(attempts).toEqual([1, 2]);
+    expect(shouldRetry).toHaveBeenCalledTimes(2);
   });
 
   it('stops at the attempt where shouldRetry returns false', async () => {
-    const failure = new Error('down');
-    const operation = vi.fn().mockRejectedValue(failure);
+    const { operation, failure } = createFailingOperation(new Error('down'));
     const attempts: number[] = [];
 
     await expect(executeWithJitterRetry(operation, {
