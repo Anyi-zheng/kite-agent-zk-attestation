@@ -193,6 +193,13 @@ async function inspectAttestationContract(client, options) {
       fromBlock,
       toBlock: latestBlock,
     });
+    // viem can return partial args for malformed logs. Strict filtering would
+    // silently omit those entries, making an incomplete report look complete.
+    for (const [index, log] of logs.entries()) {
+      if (ATTESTATION_ANCHORED_EVENT.inputs.some(({ name }) => log.args?.[name] == null)) {
+        throw new Error(`Incomplete AttestationAnchored event at index ${index}`);
+      }
+    }
     result.events = logs.map((log) => ({
       blockNumber: log.blockNumber?.toString() ?? null,
       transactionHash: log.transactionHash ?? null,
