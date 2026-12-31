@@ -127,10 +127,7 @@ export class BatchAttestationPipeline {
         }
       } catch (error) {
         summary.rejectedCount++;
-        const agentId = typeof proof?.agentId === "string" && /^0x[0-9a-fA-F]{64}$/.test(proof.agentId)
-          ? proof.agentId
-          : zeroHash;
-        const epoch = typeof proof?.computationEpoch === "bigint" ? proof.computationEpoch : 0n;
+        const { agentId, epoch } = readRejectionIdentity(proof);
         const detail = error instanceof Error && error.message ? error.message : "Unknown error";
         summary.rejections.push({
           agentId,
@@ -175,4 +172,30 @@ export class BatchAttestationPipeline {
 
     return summary;
   }
+}
+
+function readRejectionIdentity(proof: unknown): { agentId: Hex; epoch: bigint } {
+  let agentId: unknown;
+  let epoch: unknown;
+  if ((typeof proof === "object" && proof !== null) || typeof proof === "function") {
+    // A proof with a throwing accessor or revoked proxy must not abort the batch
+    // while its rejection entry is being assembled, and each field is read once so
+    // an accessor cannot pass validation then return a different value.
+    try {
+      agentId = (proof as { agentId?: unknown }).agentId;
+    } catch {
+      agentId = undefined;
+    }
+    try {
+      epoch = (proof as { computationEpoch?: unknown }).computationEpoch;
+    } catch {
+      epoch = undefined;
+    }
+  }
+  return {
+    agentId: typeof agentId === "string" && /^0x[0-9a-fA-F]{64}$/.test(agentId)
+      ? agentId as Hex
+      : zeroHash,
+    epoch: typeof epoch === "bigint" ? epoch : 0n,
+  };
 }
