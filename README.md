@@ -111,6 +111,25 @@ Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for detai
 
 The optimizer produces versioned hash commitments, not compressed or recursively verified proofs. See [batch-commitment-format.md](docs/batch-commitment-format.md) before migrating stored IDs or using the legacy foldProofs API.
 
+## Retry error propagation example
+
+`executeWithJitterRetry` rethrows the exact value thrown by the operation once
+retries are exhausted, or as soon as `shouldRetry` returns something other than
+`true`. It never wraps primitive values or replaces the thrown object. See
+[retry-error-propagation.md](docs/retry-error-propagation.md) for the full rules.
+
+To see this locally, build the package and run:
+
+~~~sh
+npm run build
+node examples/retry-error-propagation.cjs
+~~~
+
+The example throws a plain object until the retry budget is spent and then
+throws a string that `shouldRetry` stops after the second attempt. It prints
+the attempt counts and the rethrown values, and exits with code 2 on any
+unexpected argument. Use `-h` or `--help` alone to see usage.
+
 ## Previewing archive cleanup
 
 Call `daemon.previewPrune(filter)` on an `AttestationPrunerDaemon` to inspect
