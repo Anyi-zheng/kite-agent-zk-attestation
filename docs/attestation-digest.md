@@ -13,6 +13,8 @@ fixed-width, so packed encoding is unambiguous. The on-chain
 `zkProof` and `timestamp` are not part of the digest. `timestamp` is local
 metadata, and the proof payload is verified separately before an epoch is
 accepted. Invalid proofs fail schema validation and do not produce a digest.
+Proofs whose fields cannot be read (such as throwing accessors or revoked
+proxies) also fail with an `Invalid attestation proof:` validation error.
 
 The test fixture in `test/relay-digest-vector.test.ts` pins the independently
 computed vector:
