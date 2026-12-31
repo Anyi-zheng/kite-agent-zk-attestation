@@ -97,6 +97,12 @@ Appending to either tree only changes that tree.
 Run `npm run bench:state-tree` to compare a tree with warmed Merkle levels
 against constructing a fresh tree for each operation. The script measures
 32 inclusion paths and 32 successive appends with a root read after each.
+
+For correctness rather than timing, `test/state-tree-tamper-matrix.test.ts`
+checks every root, action and sibling step in trees of 1 through 17 actions:
+altering an action, root or any step, or adding or removing a step must fail
+verification while the untouched disclosure verifies.
+
 It compares every path and root outside the timed sections, discards one
 warm-up round and reports median workload times. Fresh-tree timings include
 construction. Run both workloads on the same machine when comparing changes.
