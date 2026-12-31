@@ -46,4 +46,16 @@ describe('proof schema projection', () => {
     expect('unexpected' in seen[0].proof).toBe(false);
     expect(seen[0].inputs).toEqual(relay.generateVerifierPublicInputs(baseProof));
   });
+
+  it('rejects malformed proof fields instead of silently projecting them', () => {
+    const malformed = {
+      ...baseProof,
+      agentId: '0x' + '11'.repeat(31),
+      stateHash: 'not-hex',
+    };
+
+    expect(() => AgentExecutionProofSchema.parse(malformed)).toThrow();
+    expect(() => AgentExecutionProofSchema.parse({ ...baseProof, computationEpoch: -1n })).toThrow();
+    expect(() => AgentExecutionProofSchema.parse({ ...baseProof, zkProof: undefined })).toThrow();
+  });
 });
