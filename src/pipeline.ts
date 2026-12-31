@@ -90,9 +90,16 @@ export class BatchAttestationPipeline {
     // Tracks the highest epoch observed in this batch per agentId if strict ordering is active
     const batchSeenEpochs = new Map<string, bigint>();
 
-    // Iterate over a copy taken before the first await, so a caller that drains or refills
-    // its queue while proofs are being verified cannot change which proofs this batch covers.
-    for (const proof of [...proofs]) {
+    // Snapshot the indexed elements before the first await. A copy avoids reading an
+    // overridden array iterator and keeps a caller that drains or refills its queue
+    // while proofs are being verified from changing which proofs this batch covers.
+    const count = proofs.length;
+    const batch = new Array<AgentExecutionProof>(count);
+    for (let i = 0; i < count; i++) {
+      batch[i] = proofs[i];
+    }
+
+    for (const proof of batch) {
       summary.totalProcessed++;
 
       // Strict in-batch monotonicity check. Only a schema-valid proof may establish
