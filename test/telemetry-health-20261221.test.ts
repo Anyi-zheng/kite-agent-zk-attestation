@@ -4,6 +4,12 @@ import {
   validateSessionHealth,
 } from '../src/modules/active_telemetry_20261221_102724.js';
 
+/**
+ * Builds a minimal heartbeat payload for validating {@link validateSessionHealth}.
+ *
+ * Generic parameters preserve each input type so tests can exercise
+ * malformed and non-finite inputs without TypeScript coercion.
+ */
 const heartbeat = <H, C>(healthScore: H, activeChannels: C) => ({
   sessionId: 'sess-test',
   account: 'Anyi-zheng',
@@ -11,6 +17,12 @@ const heartbeat = <H, C>(healthScore: H, activeChannels: C) => ({
   metrics: { healthScore, latencyMs: 42, activeChannels },
 });
 
+/**
+ * Covers the health contract for the 2026-12-21 telemetry module:
+ * - `healthScore` must be finite and at least 90 (inclusive).
+ * - `activeChannels` must be a finite, positive integer.
+ * - Malformed payloads return `false` rather than throwing or coercing values.
+ */
 describe('validateSessionHealth in the 20261221 telemetry module', () => {
   it('accepts the recorded heartbeat and inclusive healthy boundaries', () => {
     const recorded = recordActiveSession();

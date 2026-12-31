@@ -2,15 +2,29 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
+/**
+ * Shared ESLint instance rooted at the repository so the tests exercise the
+ * project's real flat config (TypeScript parser + @typescript-eslint rules).
+ */
 const linter = new ESLint({ cwd: fileURLToPath(new URL('../', import.meta.url)) });
 
-// 使用内存源码验证真实规则能发现问题，避免在 src 中写入测试用的坏代码。
+/**
+ * Lint a snippet as if it lived at `src/lint-probe.ts` and return the single
+ * result produced for that virtual file.
+ *
+ * Using in-memory source lets us verify that the configured rules actually
+ * report problems without committing intentionally broken code under `src/`.
+ */
 async function lint(source: string) {
   const results = await linter.lintText(source, { filePath: 'src/lint-probe.ts' });
   expect(results).toHaveLength(1);
   return results[0];
 }
 
+/**
+ * Guards the lint entrypoint itself: valid TypeScript must pass, while the
+ * rules we rely on (unused vars, explicit `any`) must still fail loudly.
+ */
 describe('configured TypeScript lint entrypoint', () => {
   it('parses and accepts valid TypeScript source', async () => {
     const result = await lint('export const count: number = 1;\n');

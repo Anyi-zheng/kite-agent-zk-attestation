@@ -58,4 +58,18 @@ describe('KiteZKAttestationRelay per-agent epoch cache', () => {
     expect((await relay.verifyAttestationProof(proof(agentA, 3n))).valid).toBe(false);
     expect((await relay.verifyAttestationProof(proof(agentA, 4n))).valid).toBe(true);
   });
+
+  it('reports nothing to forget on an empty cache and accepts the first epoch for a new agent', async () => {
+    const relay = new KiteZKAttestationRelay(undefined, () => true);
+
+    expect(relay.knownAgentCount()).toBe(0);
+    expect(relay.forgetAgent(agentA)).toBe(false);
+    expect(relay.lastAcceptedEpoch(agentA)).toBeNull();
+    expect(relay.knownAgentCount()).toBe(0);
+
+    // A never-tracked agent has no replay window, so its first epoch is accepted.
+    expect((await relay.verifyAttestationProof(proof(agentA, 1n))).valid).toBe(true);
+    expect(relay.lastAcceptedEpoch(agentA)).toBe(1n);
+    expect(relay.knownAgentCount()).toBe(1);
+  });
 });
