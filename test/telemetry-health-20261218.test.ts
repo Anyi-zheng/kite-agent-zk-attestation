@@ -23,6 +23,12 @@ describe('validateSessionHealth in the 20261218 telemetry module', () => {
     expect(validateSessionHealth(heartbeat(90, -1))).toBe(false);
   });
 
+  it('rejects negative health scores and fractional channel counts', () => {
+    expect(validateSessionHealth(heartbeat(-1, 1))).toBe(false);
+    expect(validateSessionHealth(heartbeat(-90, 1))).toBe(false);
+    expect(validateSessionHealth(heartbeat(90, 0.5))).toBe(false);
+  });
+
   it('returns false for malformed inputs instead of throwing or coercing strings', () => {
     for (const input of [
       null,
