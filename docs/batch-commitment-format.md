@@ -52,3 +52,19 @@ contains a zero-based integer `index`, the ordered `proofDigests` array and
 the `proof` object shown in the example. Encode `proof.computationEpoch` as
 a decimal string so epochs above JavaScript's safe integer range survive
 serialization. The command exits with status 1 if the receipt fails validation.
+
+### Match a specific x402 receipt
+
+A batch can contain attestations for several payments. To check the selected
+item against a receipt hash from your application, supply it independently
+of the saved file:
+
+```sh
+node examples/check-batch-receipt.cjs receipt.json "$TRUSTED_BATCH_COMMITMENT" \
+  --expected-receipt-hash "$EXPECTED_RECEIPT_HASH"
+```
+
+Use `0x` followed by 64 hexadecimal digits. The comparison ignores hex case.
+A malformed or mismatched hash exits with status 1, even if another item in
+the same batch has that hash. Omitting the flag keeps the original behavior.
+A match does not establish payment settlement.
