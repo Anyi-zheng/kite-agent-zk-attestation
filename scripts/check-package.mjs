@@ -15,8 +15,21 @@ function run(cwd, ...args) {
 const source = mkdtempSync(resolve('.pack-source-'));
 const consumer = mkdtempSync(join(tmpdir(), 'kite-consumer-'));
 try {
-  for (const file of ['package.json', 'tsconfig.json', 'src', '.gitignore', '.npmignore']) {
-    if (existsSync(file)) cpSync(file, join(source, file), { recursive: true });
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  const shippedEntries = Array.isArray(manifest.files) ? manifest.files : [];
+  assert.ok(shippedEntries.length > 0, 'package.json must declare shipped files');
+  // Pack the real published layout. dist is omitted on purpose: prepack must
+  // build it, so a stale checkout build cannot hide a broken package script.
+  for (const entry of [
+    'package.json',
+    ...shippedEntries.filter(entry => entry !== 'dist'),
+    'README.md',
+    'LICENSE',
+    'tsconfig.json',
+    '.gitignore',
+    '.npmignore',
+  ]) {
+    if (existsSync(entry)) cpSync(entry, join(source, entry), { recursive: true });
   }
   // The README creates preview.json beside package.json. Local reports and
   // environment overrides must stay out of the installed SDK.
@@ -33,12 +46,19 @@ try {
   run(consumer, npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
     '--no-save', join(consumer, archive));
 
-  const { name, main, types } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const { name, main, types } = manifest;
+  const installedRoot = join(consumer, 'node_modules', name);
   for (const file of localFiles) {
-    assert.ok(!existsSync(join(consumer, 'node_modules', name, file)), `Local file shipped: ${file}`);
+    assert.ok(!existsSync(join(installedRoot, file)), `Local file shipped: ${file}`);
   }
   for (const entry of [main, types]) {
-    assert.ok(existsSync(join(consumer, 'node_modules', name, entry)), `Missing package entry: ${entry}`);
+    assert.ok(existsSync(join(installedRoot, entry)), `Missing package entry: ${entry}`);
+  }
+  for (const entry of shippedEntries) {
+    assert.ok(existsSync(join(installedRoot, entry)), `Missing shipped package entry: ${entry}`);
+  }
+  for (const file of ['README.md', 'LICENSE']) {
+    assert.ok(existsSync(join(installedRoot, file)), `Missing package metadata: ${file}`);
   }
 
   writeFileSync(join(consumer, 'check.ts'), `
