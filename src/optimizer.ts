@@ -25,7 +25,14 @@ const itemDomain = keccak256(stringToHex('kite-proof-item-v1'));
 const batchDomain = keccak256(stringToHex('kite-proof-batch-v1'));
 
 function checkedProof(raw: AgentExecutionProof): AgentExecutionProof {
-  const parseResult = AgentExecutionProofSchema.safeParse(raw);
+  let parseResult: ReturnType<typeof AgentExecutionProofSchema.safeParse>;
+  try {
+    parseResult = AgentExecutionProofSchema.safeParse(raw);
+  } catch {
+    // A proof with a throwing accessor or revoked proxy is invalid input; keep
+    // the same Invalid attestation proof contract as other schema failures.
+    throw new Error('Invalid attestation proof: proof fields could not be read');
+  }
   if (!parseResult.success) {
     const issues = parseResult.error.issues.map((i) => i.message).join(', ');
     throw new Error(`Invalid attestation proof: ${issues}`);
