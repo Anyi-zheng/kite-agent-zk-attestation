@@ -53,7 +53,7 @@ function assertHexString(value: unknown, field: string): void {
 }
 
 function assertEntry(entry: EpochArchiveEntry): void {
-  if (typeof entry !== 'object' || entry === null) {
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
     throw new TypeError('entry must be an object');
   }
   assertHexString(entry.agentId, 'agentId');
@@ -110,6 +110,9 @@ export class AttestationPrunerDaemon {
     assertEntry(snapshot);
     if (!Number.isFinite(snapshot.anchoredTimestamp) || snapshot.anchoredTimestamp <= 0) {
       throw new RangeError('anchoredTimestamp must be a positive finite number');
+    }
+    if (Array.isArray(entry)) {
+      throw new TypeError('entry must be an object');
     }
     this.archive.push(snapshot);
 
