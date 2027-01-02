@@ -4,7 +4,7 @@
  * Requires `npm run build` first so `dist/index.js` is present.
  *
  * Usage:
- *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N] [--rpc-url URL]
+ *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N [--to-block N]] [--rpc-url URL]
  */
 const { createPublicClient, defineChain, http, parseAbi } = require('viem');
 
@@ -34,7 +34,7 @@ function loadNetworkConfigs() {
   }
 }
 
-const ALLOWED_VALUE_FLAGS = new Set(['--network', '--agent-id', '--from-block', '--rpc-url']);
+const ALLOWED_VALUE_FLAGS = new Set(['--network', '--agent-id', '--from-block', '--to-block', '--rpc-url']);
 
 function parseFlags(argv) {
   if (!Array.isArray(argv)) {
@@ -87,13 +87,19 @@ function parseInspectArgs(argv, networks) {
     throw new Error('--agent-id must be a 32-byte hex string (0x + 64 hex chars)');
   }
 
-  const fromBlockRaw = values.get('--from-block');
-  let fromBlock;
-  if (fromBlockRaw !== undefined) {
-    if (!/^\d+$/.test(fromBlockRaw)) {
-      throw new Error('--from-block must be a non-negative integer');
+  function parseBlock(flag) {
+    const raw = values.get(flag);
+    if (raw === undefined) return undefined;
+    if (!/^\d+$/.test(raw)) {
+      throw new Error(`${flag} must be a non-negative integer`);
     }
-    fromBlock = BigInt(fromBlockRaw);
+    return BigInt(raw);
+  }
+
+  const fromBlock = parseBlock('--from-block');
+  const toBlock = parseBlock('--to-block');
+  if (toBlock !== undefined && fromBlock === undefined) {
+    throw new Error('--to-block requires --from-block');
   }
 
   const rpcUrl = values.get('--rpc-url') ?? config.rpcUrl;
@@ -114,12 +120,37 @@ function parseInspectArgs(argv, networks) {
     rpcUrl,
     agentId,
     fromBlock,
+    toBlock,
   };
 }
 
+function validateLogRange(fromBlock, toBlock) {
+  if (toBlock < fromBlock) {
+    throw new RangeError('--to-block cannot precede --from-block');
+  }
+  if (toBlock - fromBlock > MAX_LOG_BLOCK_RANGE) {
+    throw new RangeError(`Block range exceeds max limit of ${MAX_LOG_BLOCK_RANGE} blocks`);
+  }
+}
+
 async function inspectAttestationContract(client, options) {
-  const { config, agentId, fromBlock } = options;
+  const { config, agentId, fromBlock, toBlock: requestedEnd } = options;
+  if (fromBlock !== undefined && requestedEnd !== undefined) {
+    validateLogRange(fromBlock, requestedEnd);
+  }
+
   const latestBlock = await client.getBlockNumber();
+  const toBlock = requestedEnd ?? latestBlock;
+  if (fromBlock !== undefined) {
+    if (fromBlock > latestBlock) {
+      throw new RangeError(`--from-block (${fromBlock}) cannot exceed latest block (${latestBlock})`);
+    }
+    if (toBlock > latestBlock) {
+      throw new RangeError(`--to-block (${toBlock}) cannot exceed latest block (${latestBlock})`);
+    }
+    if (requestedEnd === undefined) validateLogRange(fromBlock, toBlock);
+  }
+
   const bytecode = await client.getBytecode({ address: config.contractAddress });
 
   if (!bytecode || bytecode === '0x') {
@@ -180,18 +211,12 @@ async function inspectAttestationContract(client, options) {
   }
 
   if (fromBlock !== undefined) {
-    if (fromBlock > latestBlock) {
-      throw new RangeError(`--from-block (${fromBlock}) cannot exceed latest block (${latestBlock})`);
-    }
-    if (latestBlock - fromBlock > MAX_LOG_BLOCK_RANGE) {
-      throw new RangeError(`Block range exceeds max limit of ${MAX_LOG_BLOCK_RANGE} blocks`);
-    }
     const logs = await client.getLogs({
       address: config.contractAddress,
       event: ATTESTATION_ANCHORED_EVENT,
       args: agentId ? { agentId } : undefined,
       fromBlock,
-      toBlock: latestBlock,
+      toBlock,
     });
     result.events = logs.map((log) => ({
       blockNumber: log.blockNumber?.toString() ?? null,
@@ -212,7 +237,7 @@ async function main() {
   const parsed = parseInspectArgs(process.argv.slice(2));
   if (parsed.help) {
     console.log(
-      'Usage: node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x<64 hex>] [--from-block N] [--rpc-url URL]',
+      'Usage: node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x<64 hex>] [--from-block N [--to-block N]] [--rpc-url URL]',
     );
     return;
   }

@@ -51,6 +51,60 @@ describe('examples/inspect-testnet', () => {
     expect(parseInspectArgs(['--help'], NETWORKS)).toEqual({ help: true });
   });
 
+  it('requires a start block and a non-negative integer for --to-block', () => {
+    expect(() => parseInspectArgs(['--to-block', '10'], NETWORKS)).toThrow(/requires --from-block/);
+    for (const value of ['-1', '1.5', '1e2', '0x10']) {
+      expect(() => parseInspectArgs(['--from-block', '0', '--to-block', value], NETWORKS))
+        .toThrow(/--to-block must be a non-negative integer/);
+    }
+  });
+
+  it('bounds only the event query and defaults its end to the latest block', async () => {
+    const latest = 9007199254740995n;
+    const ranges: bigint[][] = [];
+    const client = {
+      getBlockNumber: async () => latest,
+      getBytecode: async () => '0x60',
+      readContract: async () => 1n,
+      getLogs: async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) => {
+        ranges.push([fromBlock, toBlock]);
+        return [];
+      },
+    };
+    for (const args of [
+      ['--from-block', '0', '--to-block', '0'],
+      ['--from-block', '1', '--to-block', '10001'],
+      ['--from-block', '9007199254740993', '--to-block', '9007199254740994'],
+      ['--from-block', latest.toString()],
+    ]) {
+      const report = await inspectAttestationContract(client, parseInspectArgs(args, NETWORKS));
+      expect(report.latestBlock).toBe(latest.toString());
+    }
+    expect(ranges).toEqual([
+      [0n, 0n], [1n, 10001n], [9007199254740993n, 9007199254740994n], [latest, latest],
+    ]);
+  });
+
+  it('rejects reversed and oversized explicit ranges without RPC calls', async () => {
+    for (const [fromBlock, toBlock] of [[5n, 4n], [1n, 10_002n]]) {
+      await expect(inspectAttestationContract({}, { config: KITE_TESTNET_CONFIG, fromBlock, toBlock }))
+        .rejects.toThrow(RangeError);
+    }
+  });
+
+  it('rejects future bounds before a missing deployment can mask them', async () => {
+    const calls: string[] = [];
+    const client = {
+      getBlockNumber: async () => { calls.push('head'); return 20_000n; },
+      getBytecode: async () => { calls.push('code'); return undefined; },
+    };
+    for (const bounds of [{ fromBlock: 20_001n }, { fromBlock: 20_000n, toBlock: 20_001n }]) {
+      await expect(inspectAttestationContract(client, { config: KITE_TESTNET_CONFIG, ...bounds }))
+        .rejects.toThrow(RangeError);
+    }
+    expect(calls).toEqual(['head', 'head']);
+  });
+
   it('reports deployed: false cleanly when no contract bytecode exists', async () => {
     const client = {
       getBlockNumber: async () => 500n,
