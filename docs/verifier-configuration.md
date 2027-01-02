@@ -50,6 +50,14 @@ A configured verifier must bind both the proof bytes and all four inputs. A mism
 in any of them must reject the anchor without writing a record or advancing the
 agent's latest epoch. `test-contracts/verifier-inputs.evm.mjs` locks this forwarding.
 
+## Read-only verification
+
+`IKiteVerifier.verifyProof` is declared `view`, so `anchorAttestation` invokes
+the configured verifier with a `STATICCALL`. A verifier cannot write storage,
+emit events, or change registry state during verification; such an attempt
+reverts the whole anchor call without recording an attestation or advancing the
+latest epoch. `test-contracts/verifier-static-call.evm.mjs` locks this behavior.
+
 ## Reading this document
 
 When configuring a deployment, treat the sections above as a checklist:
