@@ -4,7 +4,7 @@
  * Requires `npm run build` first so `dist/index.js` is present.
  *
  * Usage:
- *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N] [--rpc-url URL]
+ *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N [--receipt-hash 0x<64 hex>]] [--rpc-url URL]
  */
 const { createPublicClient, defineChain, http, parseAbi } = require('viem');
 
@@ -34,7 +34,7 @@ function loadNetworkConfigs() {
   }
 }
 
-const ALLOWED_VALUE_FLAGS = new Set(['--network', '--agent-id', '--from-block', '--rpc-url']);
+const ALLOWED_VALUE_FLAGS = new Set(['--network', '--agent-id', '--from-block', '--receipt-hash', '--rpc-url']);
 
 function parseFlags(argv) {
   if (!Array.isArray(argv)) {
@@ -96,6 +96,16 @@ function parseInspectArgs(argv, networks) {
     fromBlock = BigInt(fromBlockRaw);
   }
 
+  const receiptHash = values.get('--receipt-hash');
+  if (receiptHash !== undefined) {
+    if (!/^0x[0-9a-fA-F]{64}$/.test(receiptHash)) {
+      throw new Error('--receipt-hash must be a 32-byte hex string (0x + 64 hex chars)');
+    }
+    if (fromBlock === undefined) {
+      throw new Error('--receipt-hash requires --from-block');
+    }
+  }
+
   const rpcUrl = values.get('--rpc-url') ?? config.rpcUrl;
   let parsedUrl;
   try {
@@ -113,12 +123,13 @@ function parseInspectArgs(argv, networks) {
     config,
     rpcUrl,
     agentId,
+    receiptHash,
     fromBlock,
   };
 }
 
 async function inspectAttestationContract(client, options) {
-  const { config, agentId, fromBlock } = options;
+  const { config, agentId, receiptHash, fromBlock } = options;
   const latestBlock = await client.getBlockNumber();
   const bytecode = await client.getBytecode({ address: config.contractAddress });
 
@@ -193,7 +204,12 @@ async function inspectAttestationContract(client, options) {
       fromBlock,
       toBlock: latestBlock,
     });
-    result.events = logs.map((log) => ({
+    // x402ReceiptHash is not indexed, so filter after the bounded RPC query.
+    const targetHash = receiptHash?.toLowerCase();
+    const matches = targetHash === undefined
+      ? logs
+      : logs.filter((log) => log.args.x402ReceiptHash?.toLowerCase() === targetHash);
+    result.events = matches.map((log) => ({
       blockNumber: log.blockNumber?.toString() ?? null,
       transactionHash: log.transactionHash ?? null,
       attestationHash: log.args.attestationHash,
@@ -212,7 +228,7 @@ async function main() {
   const parsed = parseInspectArgs(process.argv.slice(2));
   if (parsed.help) {
     console.log(
-      'Usage: node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x<64 hex>] [--from-block N] [--rpc-url URL]',
+      'Usage: node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x<64 hex>] [--from-block N [--receipt-hash 0x<64 hex>]] [--rpc-url URL]',
     );
     return;
   }

@@ -81,6 +81,21 @@ Preserve this optional marker when regenerating the bundled dependency metadata.
 
 ---
 
+### Find attestations by x402 receipt hash
+
+After building, run the read-only inspector with a recent starting block and
+the 32-byte receipt hash from your application:
+
+```bash
+node examples/inspect-testnet.cjs --from-block "$FROM_BLOCK" --receipt-hash "$RECEIPT_HASH"
+```
+
+Choose a starting block at most 10,000 blocks behind the latest block.
+Optionally add `--agent-id` to narrow the RPC query. The inspector filters
+the non-indexed receipt hash locally, ignoring hex case. An empty events array
+means no match in that range. A match links an attestation to a receipt hash
+but does not verify payment settlement.
+
 ## 📜 Smart Contract Interface
 
 Contract deployed on Kite Testnet (`0x89c57532A1553FBe98a008fe3960098f9E7C0572`) and Kite Mainnet (`0x2A1553fbe98a008fe3960098f9e7c057289C5753`).

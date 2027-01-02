@@ -127,6 +127,35 @@ describe('examples/inspect-testnet', () => {
     ]);
   });
 
+  it('requires a bytes32 receipt hash and an explicit log range', () => {
+    expect(() => parseInspectArgs(['--receipt-hash', '0x1234', '--from-block', '0'], NETWORKS))
+      .toThrow(/32-byte hex/);
+    expect(() => parseInspectArgs(['--receipt-hash', SAMPLE_AGENT], NETWORKS))
+      .toThrow(/requires --from-block/);
+  });
+
+  it('filters non-indexed x402 receipts locally and preserves matching log order', async () => {
+    const hash = `0x${'ab'.repeat(32)}`;
+    const options = parseInspectArgs([
+      '--agent-id', SAMPLE_AGENT, '--from-block', '0', '--receipt-hash', hash,
+    ], NETWORKS);
+    const client = {
+      getBlockNumber: async () => 5n,
+      getBytecode: async () => '0x60',
+      readContract: async () => 1n,
+      getLogs: async ({ args }: { args: unknown }) => {
+        expect(args).toEqual({ agentId: SAMPLE_AGENT });
+        return [hash, SAMPLE_AGENT, undefined, hash.replaceAll('ab', 'AB')].map((x402ReceiptHash, i) => ({
+          blockNumber: BigInt(i), args: { x402ReceiptHash },
+        }));
+      },
+    };
+    const report = await inspectAttestationContract(client, options);
+    expect(report.events.map((event: { blockNumber: string }) => event.blockNumber)).toEqual(['0', '3']);
+    const empty = await inspectAttestationContract(client, { ...options, receiptHash: `0x${'cc'.repeat(32)}` });
+    expect(empty.events).toEqual([]);
+  });
+
   it('rejects out-of-bounds or oversized log query block ranges', async () => {
     const client = {
       getBlockNumber: async () => 20_000n,
