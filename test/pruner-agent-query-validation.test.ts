@@ -33,4 +33,13 @@ describe('AttestationPrunerDaemon.getRecordsByAgent validation', () => {
     expect(daemon.getRecordsByAgent(otherAgent)).toEqual([]);
     expect(daemon.getRecordsByAgent(agent)).toHaveLength(1);
   });
+
+  it('rejects non-string agent IDs even when they resemble hex values', () => {
+    const daemon = makeDaemon();
+    expect(() => daemon.getRecordsByAgent(0x11 as never))
+      .toThrow('agentId must be a hex string (0x...)');
+    expect(() => daemon.getRecordsByAgent([agent] as never))
+      .toThrow('agentId must be a hex string (0x...)');
+    expect(daemon.getRecordCount()).toBe(1);
+  });
 });
