@@ -24,11 +24,15 @@ function hashPair(left: Hex, right: Hex): Hex {
 /** Check a disclosed action against an independently trusted Kite state root. */
 export function verifyInclusionPath(action: Hex, path: readonly MerkleStep[], root: Hex): boolean {
   if (!isDigest(action) || !isDigest(root) || !Array.isArray(path)) return false;
-  // Reject an oversized untrusted path before hashing any of its steps.
-  if (path.length > MAX_MERKLE_DEPTH) return false;
+  // Snapshot the array length before reading any step. Indexed iteration ignores a
+  // custom Symbol.iterator and keeps getter side effects from extending the traversal
+  // past the supported Merkle depth.
+  const length = path.length;
+  if (length > MAX_MERKLE_DEPTH) return false;
 
   let node = hashLeaf(action);
-  for (const step of path) {
+  for (let i = 0; i < length; i++) {
+    const step = path[i];
     // Snapshot each field once so accessor-backed steps cannot change after validation.
     const hash = step?.hash;
     const position = step?.position;
