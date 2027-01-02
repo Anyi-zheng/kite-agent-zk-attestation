@@ -107,6 +107,14 @@ digest can be compared with the on-chain ID directly.
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
 
+## Reusing queued proofs
+
+`BatchAttestationPipeline.processBatch` reads the queue and each proof's
+schema fields before calling the relay. After the call returns its promise,
+you can refill the queue or reuse its records without changing the pending
+batch. Field getters run during this initial read, even when
+`stopOnFirstRejection` later skips verification of a record.
+
 ## Batch commitment boundary
 
 The optimizer produces versioned hash commitments, not compressed or recursively verified proofs. See [batch-commitment-format.md](docs/batch-commitment-format.md) before migrating stored IDs or using the legacy foldProofs API.
