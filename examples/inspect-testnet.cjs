@@ -120,7 +120,10 @@ function parseInspectArgs(argv, networks) {
 async function inspectAttestationContract(client, options) {
   const { config, agentId, fromBlock } = options;
   const latestBlock = await client.getBlockNumber();
-  const bytecode = await client.getBytecode({ address: config.contractAddress });
+  // Keep the deployment check, state reads and log ceiling at the reported
+  // height even if the head advances. A height does not guarantee finality.
+  const atHeight = { address: config.contractAddress, blockNumber: latestBlock };
+  const bytecode = await client.getBytecode(atHeight);
 
   if (!bytecode || bytecode === '0x') {
     return {
@@ -134,22 +137,22 @@ async function inspectAttestationContract(client, options) {
 
   const [contractChainId, owner, pendingOwner, verifier] = await Promise.all([
     client.readContract({
-      address: config.contractAddress,
+      ...atHeight,
       abi: ATTESTATION_READ_ABI,
       functionName: 'chainId',
     }),
     client.readContract({
-      address: config.contractAddress,
+      ...atHeight,
       abi: ATTESTATION_READ_ABI,
       functionName: 'owner',
     }),
     client.readContract({
-      address: config.contractAddress,
+      ...atHeight,
       abi: ATTESTATION_READ_ABI,
       functionName: 'pendingOwner',
     }),
     client.readContract({
-      address: config.contractAddress,
+      ...atHeight,
       abi: ATTESTATION_READ_ABI,
       functionName: 'verifier',
     }),
@@ -168,7 +171,7 @@ async function inspectAttestationContract(client, options) {
 
   if (agentId !== undefined) {
     const latestEpoch = await client.readContract({
-      address: config.contractAddress,
+      ...atHeight,
       abi: ATTESTATION_READ_ABI,
       functionName: 'agentLatestEpoch',
       args: [agentId],
