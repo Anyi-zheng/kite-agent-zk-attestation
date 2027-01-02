@@ -4,10 +4,10 @@ import { KiteZKAttestationRelay } from '../src/attestation.js';
 import { KITE_TESTNET_CONFIG, type AgentExecutionProof } from '../src/types.js';
 
 const proofAt = (computationEpoch: bigint): AgentExecutionProof => ({
-  agentId: '0x' + 'aa'.repeat(32),
-  stateHash: '0x' + '11'.repeat(32),
+  agentId: `0x${'aa'.repeat(32)}`,
+  stateHash: `0x${'11'.repeat(32)}`,
   computationEpoch,
-  x402ReceiptHash: '0x' + '22'.repeat(32),
+  x402ReceiptHash: `0x${'22'.repeat(32)}`,
   zkProof: '0x1234',
 });
 
@@ -24,7 +24,7 @@ describe('strict ordering rejects before the relay', () => {
       strictEpochOrdering: true,
     });
 
-    expect(verify.mock.calls.map(([proof]) => proof.computationEpoch)).toEqual([2n, 3n]);
+    expect(verify.mock.calls.map(([proof]) => (proof as AgentExecutionProof).computationEpoch)).toEqual([2n, 3n]);
     expect(summary.acceptedCount).toBe(2);
     expect(summary.rejectedCount).toBe(1);
     expect(summary.rejections[0].reason).toContain('Strict ordering violation');
@@ -39,7 +39,7 @@ describe('strict ordering rejects before the relay', () => {
     });
 
     expect(verify).toHaveBeenCalledTimes(1);
-    expect(verify.mock.calls[0][0].computationEpoch).toBe(2n);
+    expect((verify.mock.calls[0][0] as AgentExecutionProof).computationEpoch).toBe(2n);
     expect(summary.totalProcessed).toBe(2);
     expect(summary.acceptedCount).toBe(1);
     expect(summary.rejectedCount).toBe(1);

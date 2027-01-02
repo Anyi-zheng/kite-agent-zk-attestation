@@ -54,6 +54,8 @@ npm run test
 npm run build
 ```
 
+The typecheck command checks SDK and type fixtures under NodeNext, then Vitest files under bundler resolution. Both checks run without emitting files.
+
 To verify the package a consumer receives, run `npm run test:package` after
 `npm ci`. The check packs a clean copy without `dist/`, installs the tarball
 offline with install scripts disabled, then compiles and runs a TypeScript

@@ -4,13 +4,13 @@ import { BatchAttestationPipeline } from "../src/pipeline.js";
 import { type Hex } from "viem";
 import type { AgentExecutionProof } from "../src/types.js";
 
-const agentId = ("0x" + "aa".repeat(32)) as Hex;
+const agentId = (`0x${"aa".repeat(32)}`) as Hex;
 
 const proofAt = (computationEpoch: bigint): AgentExecutionProof => ({
   agentId,
-  stateHash: "0x" + "11".repeat(32),
+  stateHash: `0x${"11".repeat(32)}`,
   computationEpoch,
-  x402ReceiptHash: "0x" + "22".repeat(32),
+  x402ReceiptHash: `0x${"22".repeat(32)}`,
   zkProof: "0x1234",
 });
 
@@ -26,7 +26,7 @@ describe("stopping on strict ordering violations", () => {
       stopOnFirstRejection: true,
     });
 
-    expect(verify.mock.calls.map(([proof]) => proof.computationEpoch)).toEqual([5n]);
+    expect(verify.mock.calls.map(([proof]) => (proof as AgentExecutionProof).computationEpoch)).toEqual([5n]);
     expect(summary.totalProcessed).toBe(2);
     expect(summary.acceptedCount).toBe(1);
     expect(summary.rejectedCount).toBe(1);

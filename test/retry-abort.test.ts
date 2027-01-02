@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeWithJitterRetry } from '../src/index.js';
 
 describe('executeWithJitterRetry abort signal', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it('rejects before invoking the operation when already aborted', async () => {
     const controller = new AbortController();

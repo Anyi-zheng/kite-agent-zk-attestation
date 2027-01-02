@@ -5,9 +5,9 @@ import {
   type PruningFilter,
 } from '../src/pruner.js';
 
-const agentA = ('0x' + 'aa'.repeat(32)) as const;
-const agentB = ('0x' + 'bb'.repeat(32)) as const;
-const digest = ('0x' + 'cc'.repeat(32)) as const;
+const agentA = (`0x${'aa'.repeat(32)}`) as const;
+const agentB = (`0x${'bb'.repeat(32)}`) as const;
+const digest = (`0x${'cc'.repeat(32)}`) as const;
 
 const entry = (agentId: string): EpochArchiveEntry => ({
   agentId: agentId as EpochArchiveEntry['agentId'],

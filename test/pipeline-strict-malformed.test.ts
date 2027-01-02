@@ -6,9 +6,9 @@ import { KITE_TESTNET_CONFIG, type AgentExecutionProof } from '../src/types.js';
 
 const proof = (agentId: string, computationEpoch: bigint): AgentExecutionProof => ({
   agentId: agentId as AgentExecutionProof['agentId'],
-  stateHash: '0x' + '11'.repeat(32),
+  stateHash: `0x${'11'.repeat(32)}`,
   computationEpoch,
-  x402ReceiptHash: '0x' + '22'.repeat(32),
+  x402ReceiptHash: `0x${'22'.repeat(32)}`,
   zkProof: '0x1234',
 });
 
@@ -33,7 +33,7 @@ describe('strict in-batch ordering and malformed proofs', () => {
 
   it('still keeps schema-valid proofs rejected by the verifier in the sequence', async () => {
     const relay = new KiteZKAttestationRelay(KITE_TESTNET_CONFIG, () => false);
-    const agentId = '0x' + 'aa'.repeat(32);
+    const agentId = `0x${'aa'.repeat(32)}`;
     const result = await new BatchAttestationPipeline(relay).processBatch({
       proofs: [proof(agentId, 2n), proof(agentId, 1n)],
       strictEpochOrdering: true,

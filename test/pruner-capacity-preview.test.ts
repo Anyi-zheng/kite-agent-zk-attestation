@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { AttestationPrunerDaemon } from '../src/pruner.js';
 import { type Hex } from 'viem';
 
-const agent: Hex = '0x' + '11'.repeat(32);
-const digest: Hex = '0x' + 'aa'.repeat(32);
+const agent: Hex = `0x${'11'.repeat(32)}`;
+const digest: Hex = `0x${'aa'.repeat(32)}`;
 
 const entry = (epoch: bigint, anchoredTimestamp: number) => ({
   agentId: agent,

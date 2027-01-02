@@ -16,7 +16,7 @@ describe('epoch rejection skips the verifier', () => {
   it.each([4n, 5n])(
     'does not invoke the verifier for epoch %s after epoch 5 was accepted',
     async rejectedEpoch => {
-      const verifier = vi.fn(() => true);
+      const verifier = vi.fn((_proof: ReturnType<typeof proofAt>) => true);
       const relay = new KiteZKAttestationRelay(undefined, verifier);
 
       expect((await relay.verifyAttestationProof(proofAt(5n))).valid).toBe(true);

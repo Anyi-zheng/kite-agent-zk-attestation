@@ -4,13 +4,13 @@ import { AgentExecutionProofSchema } from '../src/types.js';
 import { KiteZKAttestationRelay } from '../src/attestation.js';
 
 const base = {
-  agentId: '0x' + '11'.repeat(32),
-  stateHash: '0x' + '22'.repeat(32),
+  agentId: `0x${'11'.repeat(32)}`,
+  stateHash: `0x${'22'.repeat(32)}`,
   computationEpoch: 1n,
-  x402ReceiptHash: '0x' + '33'.repeat(32),
-};
+  x402ReceiptHash: `0x${'33'.repeat(32)}`,
+} as const;
 
-const validProof = { ...base, zkProof: '0x12ab' };
+const validProof = { ...base, zkProof: '0x12ab' } as const;
 
 const zeroSentinelMessage = (field: 'agentId' | 'stateHash') => `${field} must not be the zero sentinel`;
 

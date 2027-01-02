@@ -4,14 +4,14 @@ import { AttestationPrunerDaemon } from '../src/pruner.js';
 describe('README previewPrune example', () => {
   it('reports the documented candidate and exports its epoch as a decimal string', () => {
     const archive = new AttestationPrunerDaemon();
-    const agentId = '0x' + '11'.repeat(32);
+    const agentId = `0x${'11'.repeat(32)}` as const;
     const cutoff = 9007199254740994n;
     for (const epoch of [cutoff - 1n, cutoff]) {
       archive.recordAttestation({
         agentId,
         epoch,
         anchoredTimestamp: Date.now(),
-        attestationDigest: '0x' + epoch.toString(16).padStart(64, '0'),
+        attestationDigest: `0x${epoch.toString(16).padStart(64, '0')}`,
       });
     }
 
