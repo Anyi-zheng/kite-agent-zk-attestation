@@ -21,8 +21,9 @@ const receipt = {
 function checkReceipt({proof, index, proofDigests}, commitment) {
   assert(Number.isSafeInteger(index) && index >= 0 && index < proofDigests.length, 'invalid item index');
   assert.equal(computeBatchCommitment(proofDigests), commitment.toLowerCase(), 'batch commitment mismatch');
-  assert(typeof proof.computationEpoch === 'string' && /^[1-9][0-9]*$/.test(proof.computationEpoch),
-    'store computationEpoch as a positive decimal string in JSON');
+  // A uint256 has at most 78 decimal digits. Bound conversion before BigInt parses the input.
+  assert(typeof proof.computationEpoch === 'string' && /^[1-9][0-9]{0,77}$/.test(proof.computationEpoch),
+    'store computationEpoch as a positive decimal string of at most 78 digits in JSON');
   const item = computeProofItemDigest({...proof, computationEpoch: BigInt(proof.computationEpoch)});
   assert.equal(item, proofDigests[index].toLowerCase(), 'item digest mismatch');
 }
@@ -33,6 +34,9 @@ if (args.length === 0) {
   assert.throws(() => checkReceipt({...receipt, index: 0}, trustedCommitment), /item digest mismatch/);
   assert.throws(() => checkReceipt({...receipt, proofDigests: [...receipt.proofDigests].reverse()}, trustedCommitment),
     /batch commitment mismatch/);
+  const oversizedProof = {...receipt.proof, computationEpoch: '1'.repeat(79)};
+  assert.throws(() => checkReceipt({...receipt, proof: oversizedProof}, trustedCommitment),
+    /at most 78 digits/);
   console.log('Receipt matches the trusted batch at index 1.');
 } else if (args.length === 2) {
   try {
