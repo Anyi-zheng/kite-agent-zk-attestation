@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AgentStateTree, verifyInclusionPath } from '../src/index.js';
@@ -17,9 +18,12 @@ function run(args: string[]) {
 describe('verify-inclusion example CLI', () => {
   beforeAll(() => {
     if (!existsSync(join(repoRoot, 'dist', 'index.js'))) {
-      execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
+      // Launch the local compiler with Node. Windows cannot execute npm.cmd
+      // directly through execFileSync without a command shell.
+      const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+      execFileSync(process.execPath, [compiler, '-p', 'tsconfig.json'], {
         cwd: repoRoot,
-        stdio: 'ignore',
+        stdio: 'inherit',
       });
     }
   });
