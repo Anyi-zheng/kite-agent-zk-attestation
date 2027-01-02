@@ -17,11 +17,15 @@ afterEach(() => {
   }
 });
 
-function fixture(files: Record<string, string>, args: string[] = []) {
+function fixture(
+  files: Record<string, string>,
+  args: string[] = [],
+  { createDirectory = true }: { createDirectory?: boolean } = {}
+) {
   const root = mkdtempSync(join(resolve(tmpdir()), 'kite-contract-runner-'));
   roots.push(root);
   mkdirSync(join(root, 'scripts'));
-  mkdirSync(join(root, 'test-contracts'));
+  if (createDirectory) mkdirSync(join(root, 'test-contracts'));
   copyFileSync(source, join(root, 'scripts/run-contract-tests.mjs'));
   for (const [name, contents] of Object.entries(files)) {
     writeFileSync(join(root, 'test-contracts', name), contents);
@@ -53,6 +57,13 @@ describe('portable EVM test entry point', () => {
     const result = fixture({ 'README.md': 'No EVM tests here.' });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('No EVM contract test files found.');
+  });
+
+  it('reports an unreadable test directory instead of throwing an uncaught error', () => {
+    const result = fixture({}, [], { createDirectory: false });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Unable to read contract test directory:');
+    expect(result.stderr).not.toContain('Uncaught');
   });
 
   it('forwards Node test options before the explicit file paths', () => {
