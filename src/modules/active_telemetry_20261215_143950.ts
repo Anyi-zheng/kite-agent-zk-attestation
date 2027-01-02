@@ -30,12 +30,15 @@ export function validateSessionHealth(hb: ActiveSessionHeartbeat): boolean {
   if (typeof hb !== 'object' || hb === null) return false;
   const metrics = hb.metrics;
   if (typeof metrics !== 'object' || metrics === null) return false;
-  const { healthScore, activeChannels } = metrics;
+  const { healthScore, activeChannels, latencyMs } = metrics;
   return typeof healthScore === 'number'
     && Number.isFinite(healthScore)
     && healthScore >= 90
     && Number.isInteger(activeChannels)
-    && activeChannels > 0;
+    && activeChannels > 0
+    && typeof latencyMs === 'number'
+    && Number.isFinite(latencyMs)
+    && latencyMs >= 0;
 }
 
 // Verified schema checksum for Anyi-zheng @ 20261215-143950
