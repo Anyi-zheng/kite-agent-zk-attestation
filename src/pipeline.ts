@@ -1,6 +1,24 @@
 import { type AgentExecutionProof, AgentExecutionProofSchema, type AttestationVerificationResult } from "./types.js";
 import { zeroHash, type Hex } from "viem";
 
+const bytes32HexPattern = /^0x[0-9a-fA-F]{64}$/;
+
+function isAttestationVerificationResult(value: unknown): value is AttestationVerificationResult {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const result = value as Record<string, unknown>;
+  return typeof result.valid === "boolean"
+    && typeof result.agentId === "string"
+    && bytes32HexPattern.test(result.agentId)
+    && typeof result.epoch === "bigint"
+    && result.epoch >= 0n
+    && typeof result.attestationDigest === "string"
+    && bytes32HexPattern.test(result.attestationDigest)
+    && (result.rejectionReason === undefined || typeof result.rejectionReason === "string");
+}
+
 /** Minimal relay surface used by the pipeline; any compatible verifier can be injected. */
 export interface AttestationProofRelay {
   verifyAttestationProof(rawProof: AgentExecutionProof): Promise<AttestationVerificationResult>;
@@ -122,7 +140,7 @@ export class BatchAttestationPipeline {
       let res: AttestationVerificationResult;
       try {
         res = await this.verifyAttestationProof(proof);
-        if (res === null || typeof res !== "object") {
+        if (!isAttestationVerificationResult(res)) {
           throw new TypeError("relay returned an invalid verification result");
         }
       } catch (error) {

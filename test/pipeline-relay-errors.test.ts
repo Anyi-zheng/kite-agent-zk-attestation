@@ -78,6 +78,93 @@ describe("BatchAttestationPipeline relay failures", () => {
     expect(summary.rejections[0]?.reason).toContain("relay offline");
   });
 
+  it("rejects malformed accepted results and continues with later proofs", async () => {
+    const acceptedDigest = ("0x" + "44".repeat(32)) as Hex;
+    const relay = {
+      async verifyAttestationProof(candidate: AgentExecutionProof) {
+        if (candidate.computationEpoch === 1n) {
+          return {
+            valid: true,
+            agentId: undefined,
+            epoch: "1",
+            attestationDigest: "not-a-digest",
+          };
+        }
+        return {
+          valid: true,
+          agentId: candidate.agentId,
+          epoch: candidate.computationEpoch,
+          attestationDigest: acceptedDigest,
+        };
+      },
+    } as unknown as KiteZKAttestationRelay;
+
+    const summary = await new BatchAttestationPipeline(relay).processBatch({
+      proofs: [proofAt(1n), proofAt(2n)],
+    });
+
+    expect(summary.acceptedCount).toBe(1);
+    expect(summary.rejectedCount).toBe(1);
+    expect(summary.anchoredDigests).toEqual([acceptedDigest]);
+    expect(summary.rejections).toEqual([
+      {
+        agentId,
+        epoch: 1n,
+        reason: "Relay verification error: relay returned an invalid verification result",
+      },
+    ]);
+  });
+
+  it("rejects malformed rejected results instead of copying unsafe metadata", async () => {
+    const relay = {
+      async verifyAttestationProof() {
+        return {
+          valid: false,
+          agentId,
+          epoch: 1n,
+          attestationDigest: ("0x" + "44".repeat(32)) as Hex,
+          rejectionReason: { message: "bad type" },
+        };
+      },
+    } as unknown as KiteZKAttestationRelay;
+
+    const summary = await new BatchAttestationPipeline(relay).processBatch({ proofs: [proofAt(1n)] });
+
+    expect(summary.acceptedCount).toBe(0);
+    expect(summary.rejectedCount).toBe(1);
+    expect(summary.rejections).toEqual([
+      {
+        agentId,
+        epoch: 1n,
+        reason: "Relay verification error: relay returned an invalid verification result",
+      },
+    ]);
+  });
+
+  it("contains errors raised while reading relay result fields", async () => {
+    const relay = {
+      async verifyAttestationProof() {
+        return {
+          get valid() {
+            throw new Error("result metadata is unavailable");
+          },
+        };
+      },
+    } as unknown as KiteZKAttestationRelay;
+
+    const summary = await new BatchAttestationPipeline(relay).processBatch({ proofs: [proofAt(1n)] });
+
+    expect(summary.acceptedCount).toBe(0);
+    expect(summary.rejectedCount).toBe(1);
+    expect(summary.rejections).toEqual([
+      {
+        agentId,
+        epoch: 1n,
+        reason: "Relay verification error: result metadata is unavailable",
+      },
+    ]);
+  });
+
   it("uses zero sentinels when the failing proof is not a well-formed object", async () => {
     const throwingRelay = {
       async verifyAttestationProof() {
