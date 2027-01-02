@@ -21,8 +21,9 @@ original order.
 - Capacity eviction happens only while ingesting entries in `recordAttestation`;
   neither `prune` nor `previewPrune` evicts entries by capacity.
 
-Validation of the filter runs before the archive is modified, so an invalid
-filter throws without pruning or previewing any record.
+Filter validation runs before the archive is modified, so an invalid filter
+throws without pruning or previewing any record. This guarantees that a failed
+validation never partially mutates the archive.
 
 `test/pruner-filter-combination.test.ts` locks the whitelist scope, the OR
 combination of age and epoch limits, and the age boundary.
