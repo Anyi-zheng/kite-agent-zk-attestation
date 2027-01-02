@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * Read-only inspector for the KiteAgentZKAttestation contract on Kite Testnet/Mainnet.
+ * A custom --rpc-url must serve the selected network, checked with eth_chainId.
  * Requires `npm run build` first so `dist/index.js` is present.
  *
  * Usage:
  *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N] [--rpc-url URL]
  */
-const { createPublicClient, defineChain, http, parseAbi } = require('viem');
+const { BaseError, HttpRequestError, createPublicClient, defineChain, http, parseAbi } = require('viem');
 
 const MAX_LOG_BLOCK_RANGE = 10_000n;
 
@@ -119,6 +120,12 @@ function parseInspectArgs(argv, networks) {
 
 async function inspectAttestationContract(client, options) {
   const { config, agentId, fromBlock } = options;
+  if (options.rpcUrl !== undefined && options.rpcUrl !== config.rpcUrl) {
+    const chainId = await client.getChainId();
+    if (chainId !== config.chainId) {
+      throw new Error(`RPC chain mismatch for ${config.name}: expected ${config.chainId}, received ${chainId}`);
+    }
+  }
   const latestBlock = await client.getBlockNumber();
   const bytecode = await client.getBytecode({ address: config.contractAddress });
 
@@ -233,7 +240,13 @@ async function main() {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    // viem errors may include the full RPC URL, request body and provider response.
+    if (err instanceof BaseError) {
+      const status = err instanceof HttpRequestError && Number.isInteger(err.status) ? ` (HTTP ${err.status})` : '';
+      console.error(`Error: RPC request failed${status}. Check the endpoint and network configuration.`);
+    } else {
+      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
     process.exitCode = 1;
   });
 }
