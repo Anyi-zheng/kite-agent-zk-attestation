@@ -27,6 +27,16 @@ function checkReceipt({proof, index, proofDigests}, commitment) {
   assert.equal(item, proofDigests[index].toLowerCase(), 'item digest mismatch');
 }
 
+function parseReceipt(text) {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    // Node's JSON syntax errors can include excerpts of the receipt.
+    if (error instanceof SyntaxError) throw new Error('invalid receipt JSON');
+    throw error;
+  }
+}
+
 const args = process.argv.slice(2);
 if (args.length === 0) {
   checkReceipt(receipt, trustedCommitment);
@@ -38,7 +48,7 @@ if (args.length === 0) {
   try {
     const [file, commitment] = args;
     assert(/^0x[0-9a-fA-F]{64}$/.test(commitment), 'expected a 32-byte trusted batch commitment');
-    const saved = JSON.parse(require('node:fs').readFileSync(file, 'utf8'));
+    const saved = parseReceipt(require('node:fs').readFileSync(file, 'utf8'));
     checkReceipt(saved, commitment);
     console.log(`Receipt matches the trusted batch at index ${saved.index}.`);
   } catch (error) {
