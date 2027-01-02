@@ -17,6 +17,13 @@ function sparseProofs(): AgentExecutionProof[] {
   return proofs;
 }
 
+/** An array whose final slot is a hole, ensuring trailing holes are not ignored. */
+function trailingSparseProofs(): AgentExecutionProof[] {
+  const proofs = [proof(1n), proof(2n), proof(3n)];
+  delete proofs[2];
+  return proofs;
+}
+
 describe('SnarkRecursionOptimizer sparse proof arrays', () => {
   const optimizer = new SnarkRecursionOptimizer();
 
@@ -33,6 +40,18 @@ describe('SnarkRecursionOptimizer sparse proof arrays', () => {
   ])('%s rejects empty slots instead of skipping them', (_name, operation) => {
     expect(() => operation(sparseProofs())).toThrow(TypeError);
     expect(() => operation(sparseProofs())).toThrow('proofs must not contain empty slots');
+  });
+
+  it.each([
+    ['evaluateCompression', (inputs: AgentExecutionProof[]) => optimizer.evaluateCompression(inputs)],
+    ['commitProofs', (inputs: AgentExecutionProof[]) => optimizer.commitProofs(inputs)],
+    ['foldProofs', (inputs: AgentExecutionProof[]) => optimizer.foldProofs(inputs)],
+  ])('%s rejects a trailing empty slot', (_name, operation) => {
+    const proofs = trailingSparseProofs();
+    expect(proofs).toHaveLength(3);
+    expect(Object.hasOwn(proofs, 2)).toBe(false);
+    expect(() => operation(proofs)).toThrow(TypeError);
+    expect(() => operation(proofs)).toThrow('proofs must not contain empty slots');
   });
 
   it('still accepts dense arrays with the same proofs', () => {
