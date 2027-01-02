@@ -130,6 +130,13 @@ node examples/preview-pruning.cjs preview.json
 ~~~
 
 The example writes UTF-8 JSON to one output path, replacing any existing file.
+To preserve a previous report, run
+`node examples/preview-pruning.cjs --no-clobber preview.json`. This mode requires
+a path and uses exclusive creation. If the file exists, the command exits with
+status 1 and leaves it unchanged. Other write failures also exit with status 1 and report the
+filesystem error code without printing the destination path. Create the output
+directory first. Invalid arguments exit with status 2.
+
 Quote paths containing spaces, such as `"monthly preview.json"`. For a filename
 that starts with a dash, use a relative path such as `./-preview.json`.
 Omit the path to print the same JSON to stdout.
