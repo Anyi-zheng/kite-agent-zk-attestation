@@ -47,6 +47,9 @@ test('anchored attestations persist the submitted record and emit matching event
     const proof = '0x' + '44'.repeat(48);
     const epoch = 7n;
 
+    const grantHash = await registry.write.setAgentOperator([agentId, other], { account: owner, gas: 100_000n });
+    assert.equal((await publicClient.waitForTransactionReceipt({ hash: grantHash })).status, 'success');
+
     const hash = await registry.write.anchorAttestation(
       [agentId, stateHash, epoch, receiptHash, proof], { account: other, gas: 500_000n });
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -77,7 +80,7 @@ test('anchored attestations persist the submitted record and emit matching event
     await t.test('a later epoch for the same agent adds a new record without changing the first', async () => {
       const nextEpoch = 8n;
       const nextHash = await registry.write.anchorAttestation(
-        [agentId, stateHash, nextEpoch, receiptHash, proof], { account: owner, gas: 500_000n });
+        [agentId, stateHash, nextEpoch, receiptHash, proof], { account: other, gas: 500_000n });
       const nextReceipt = await publicClient.waitForTransactionReceipt({ hash: nextHash });
       assert.equal(nextReceipt.status, 'success');
       assert.equal(await registry.read.agentLatestEpoch([agentId]), nextEpoch);
